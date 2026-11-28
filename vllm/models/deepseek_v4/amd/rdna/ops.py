@@ -9,6 +9,7 @@ be traced by torch.compile and captured in cudagraphs.
 """
 
 import contextlib
+import os
 
 import torch
 
@@ -264,6 +265,25 @@ if has_qnorm_rope_kv_insert():
 _MHC_FUSED_GEMM_MAX_TOKENS = 16
 
 
+def _deterministic_mhc_mixes(
+    residual: torch.Tensor,
+    fn: torch.Tensor,
+    chunk_size: int = 512,
+) -> torch.Tensor:
+    """Fixed-order FP32 mHC projection for reduction-localization only."""
+    x = residual.reshape(residual.shape[0], -1).float()
+    out = torch.zeros(
+        (x.shape[0], fn.shape[0]),
+        dtype=torch.float32,
+        device=x.device,
+    )
+    for start in range(0, x.shape[-1], chunk_size):
+        end = min(start + chunk_size, x.shape[-1])
+        partial = (x[:, None, start:end] * fn[None, :, start:end]).sum(dim=-1)
+        out = out + partial
+    return out
+
+
 def has_mhc() -> bool:
     return _has_op("dsv4_mhc_pre_rdna") and _has_op("dsv4_mhc_post_rdna")
 
@@ -288,7 +308,23 @@ def mhc_pre(
     hc_mult, hidden = residual.shape[-2:]
     outer = residual.shape[:-2]
     res = residual.reshape(-1, hc_mult, hidden).contiguous()
-    if res.shape[0] <= _MHC_FUSED_GEMM_MAX_TOKENS:
+    if os.environ.get("VLLM_DSV4_MHC_PRE_DETERMINISTIC_MIXES", "0") == "1":
+        # Diagnostic split: keep the native HIP RMS/Sinkhorn/collapse kernel,
+        # but replace only its wide projection reduction. This distinguishes
+        # reduction-tree drift from the rest of mhc_pre without changing the
+        # default fast path.
+        mixes = _deterministic_mhc_mixes(res, fn)
+    elif (
+        os.environ.get("VLLM_DSV4_MHC_PRE_NATIVE_SPLITK", "0") == "1"
+        or res.shape[0] <= _MHC_FUSED_GEMM_MAX_TOKENS
+    ):
+        # Deterministic native split-K projection (the decode kernel path),
+        # opt-in for ALL token counts so prefill no longer uses the
+        # nondeterministic rocBLAS GEMM. The HIP kernel's x @ fn^T reduction is
+        # a fixed-order split-K tree (bitwise-repeatable, fp32); validated in
+        # isolation (splitk-native / splitk-adaptive) to be more accurate than
+        # rocBLAS with 0 BF16 boundary differences. Default off → byte-identical
+        # to the validated Ref50 fast path.
         mixes = fn.contiguous()  # [24, 4 * H]: the kernel does the GEMM
     else:
         mixes = torch.matmul(res.view(res.shape[0], -1).float(), fn.t())
@@ -303,6 +339,44 @@ def mhc_pre(
         hc_post_mult_value,
         sinkhorn_repeat,
     )
+    reference_layer_input = (
+        os.environ.get("VLLM_DSV4_MHC_PRE_REFERENCE_LAYER_INPUT", "0") == "1"
+    )
+    reference_coefficients = (
+        os.environ.get("VLLM_DSV4_MHC_PRE_REFERENCE_COEFFICIENTS", "0") == "1"
+    )
+    if reference_layer_input or reference_coefficients:
+        if mixes.shape != (res.shape[0], 2 * hc_mult + hc_mult * hc_mult):
+            mixes = _deterministic_mhc_mixes(res, fn)
+        x = res.reshape(res.shape[0], -1).float()
+        rms = torch.rsqrt(x.square().mean(dim=-1, keepdim=True) + rms_eps)
+        normalized = mixes * rms
+    if reference_layer_input:
+        # Preserve native post/comb coefficients and native post, replacing
+        # only the pre residual-stream collapse.
+        pre = (
+            torch.sigmoid(normalized[:, :hc_mult] * hc_scale[0] + hc_base[:hc_mult])
+            + hc_pre_eps
+        )
+        layer_input = (pre.unsqueeze(-1) * res.float()).sum(dim=1).to(res.dtype)
+    if reference_coefficients:
+        # Preserve the native pre stream-collapse and native post kernel,
+        # replacing only the post/comb coefficients consumed by mhc_post.
+        post = (
+            torch.sigmoid(
+                normalized[:, hc_mult : 2 * hc_mult] * hc_scale[1]
+                + hc_base[hc_mult : 2 * hc_mult]
+            )
+            * hc_post_mult_value
+        )
+        comb = normalized[:, 2 * hc_mult :].view(-1, hc_mult, hc_mult)
+        comb = comb * hc_scale[2] + hc_base[2 * hc_mult :].view(1, hc_mult, hc_mult)
+        comb = torch.softmax(comb, dim=-1) + hc_sinkhorn_eps
+        comb = comb / (comb.sum(dim=-2, keepdim=True) + hc_sinkhorn_eps)
+        for _ in range(sinkhorn_repeat - 1):
+            comb = comb / (comb.sum(dim=-1, keepdim=True) + hc_sinkhorn_eps)
+            comb = comb / (comb.sum(dim=-2, keepdim=True) + hc_sinkhorn_eps)
+        post = post.unsqueeze(-1)
     return (
         post.view(*outer, hc_mult, 1),
         comb.view(*outer, hc_mult, hc_mult),
@@ -317,12 +391,15 @@ def mhc_post(
     comb_res_mix: torch.Tensor,
 ) -> torch.Tensor:
     """mhc_post_torch semantics in one elementwise HIP kernel."""
+    global _REF50_PROBE_DONE
     hc_mult, hidden = residual.shape[-2:]
+    strict_fp32_order = os.environ.get("VLLM_DSV4_MHC_POST_STRICT_FP32", "0") == "1"
     out = torch.ops._rocm_C.dsv4_mhc_post_rdna(
         x.reshape(-1, hidden).contiguous(),
         residual.reshape(-1, hc_mult, hidden).contiguous(),
         post_layer_mix.float().contiguous(),
         comb_res_mix.float().contiguous(),
+        strict_fp32_order,
     )
     return out.view(residual.shape)
 
@@ -354,5 +431,6 @@ if has_mhc():
         residual: torch.Tensor,
         post: torch.Tensor,
         comb: torch.Tensor,
+        strict_fp32_order: bool = False,
     ) -> torch.Tensor:
         return torch.empty_like(residual)

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+from collections.abc import Callable
+from functools import lru_cache
 from typing import Any
 
 import torch
@@ -19,6 +21,138 @@ def should_use_gfx1250_mx_scale_swizzle() -> bool:
     from vllm.platforms.rocm import on_gfx1250
 
     return on_gfx1250()
+
+
+@triton.jit
+def _e2m1_to_fp32(nibble):
+    """Decode one E2M1 nibble without requiring native FP4 support."""
+    magnitude = nibble & 0x07
+    sign = (nibble >> 3) & 1
+
+    # Magnitudes 2..7 map to 1, 1.5, 2, 3, 4, 6 via an IEEE-754 bit
+    # construction. Magnitudes 0 and 1 are the zero and 0.5 special cases.
+    fp32_bits = 0x3F000000 + (magnitude.to(tl.int32) << 22)
+    value = fp32_bits.to(tl.float32, bitcast=True)
+    value = tl.where(magnitude == 0, 0.0, value)
+    value = tl.where(magnitude == 1, 0.5, value)
+    return tl.where(sign == 1, -value, value)
+
+
+@triton.jit
+def _dequant_mxfp4_kernel(
+    packed_ptr,
+    scale_ptr,
+    output_ptr,
+    packed_per_row: tl.constexpr,
+    scale_groups_per_row: tl.constexpr,
+    values_per_row: tl.constexpr,
+    TILE_GROUPS: tl.constexpr,
+):
+    """Decode contiguous E2M1 + UE8M0 rows directly to the output dtype."""
+    row = tl.program_id(0).to(tl.int64)
+    tile = tl.program_id(1)
+
+    group_offsets = tl.arange(0, TILE_GROUPS)
+    groups = tile * TILE_GROUPS + group_offsets
+    group_mask = groups < scale_groups_per_row
+
+    byte_offsets = tl.arange(0, 16)
+    packed_offsets = row * packed_per_row + groups[:, None] * 16 + byte_offsets[None, :]
+    packed = tl.load(packed_ptr + packed_offsets, mask=group_mask[:, None], other=0)
+
+    low = _e2m1_to_fp32(packed & 0x0F)
+    high = _e2m1_to_fp32((packed >> 4) & 0x0F)
+    values = tl.interleave(low, high)
+
+    raw_scale = tl.load(
+        scale_ptr + row * scale_groups_per_row + groups,
+        mask=group_mask,
+        other=0,
+    )
+    scale_bits = raw_scale.to(tl.int32) << 23
+    scale = scale_bits.to(tl.float32, bitcast=True)
+
+    value_offsets = tl.arange(0, 32)
+    output_offsets = (
+        row * values_per_row + groups[:, None] * 32 + value_offsets[None, :]
+    )
+    tl.store(
+        output_ptr + output_offsets,
+        values * scale[:, None],
+        mask=group_mask[:, None],
+    )
+
+
+def _dequant_mxfp4_torch(
+    x: torch.Tensor, scale: torch.Tensor, float_dtype: torch.dtype
+) -> torch.Tensor:
+    """Portable E2M1 + UE8M0 decoder used when the Quark op is unavailable."""
+    raw = x.view(torch.uint8)
+    codebook = torch.tensor(
+        [
+            0.0,
+            0.5,
+            1.0,
+            1.5,
+            2.0,
+            3.0,
+            4.0,
+            6.0,
+            -0.0,
+            -0.5,
+            -1.0,
+            -1.5,
+            -2.0,
+            -3.0,
+            -4.0,
+            -6.0,
+        ],
+        dtype=torch.float32,
+        device=x.device,
+    )
+    values = torch.stack(
+        (codebook[(raw & 0x0F).long()], codebook[(raw >> 4).long()]), dim=-1
+    ).flatten(-2)
+    scale_fp32 = (scale.view(torch.uint8).to(torch.int32) << 23).view(torch.float32)
+    values = values.reshape(*values.shape[:-1], -1, 32)
+    return (values * scale_fp32.unsqueeze(-1)).flatten(-2).to(float_dtype)
+
+
+def _dequant_mxfp4_triton(
+    x: torch.Tensor, scale: torch.Tensor, float_dtype: torch.dtype
+) -> torch.Tensor:
+    """GPU decoder that keeps MXFP4 emulation independent of Quark imports."""
+    packed_per_row = x.shape[-1]
+    values_per_row = packed_per_row * 2
+    scale_groups_per_row = scale.shape[-1]
+    assert values_per_row == scale_groups_per_row * 32
+    assert x.is_contiguous() and scale.is_contiguous()
+
+    output = torch.empty(
+        (*x.shape[:-1], values_per_row), dtype=float_dtype, device=x.device
+    )
+    rows = x.numel() // packed_per_row
+    tile_groups = 8
+    grid = (rows, triton.cdiv(scale_groups_per_row, tile_groups))
+    _dequant_mxfp4_kernel[grid](
+        x,
+        scale,
+        output,
+        packed_per_row,
+        scale_groups_per_row,
+        values_per_row,
+        TILE_GROUPS=tile_groups,
+    )
+    return output
+
+
+@lru_cache(maxsize=1)
+def _quark_mxfp4_dequant() -> Callable[..., torch.Tensor] | None:
+    try:
+        from quark.torch.kernel import mx
+    except ImportError:
+        return None
+    return mx.dq_mxfp4
 
 
 def should_use_cdna4_mx_scale_swizzle() -> bool:
@@ -175,16 +309,17 @@ def _swizzle_mxfp4(quant_tensor, scale, num_warps=8):
 def _dequant_mxfp4(
     x: torch.Tensor, scale: torch.Tensor, float_dtype: torch.dtype
 ) -> torch.Tensor:
-    try:
-        from quark.torch.kernel import mx
-    except ImportError as err:
-        raise ImportError(
-            "The package `amd-quark` is required to use "
-            "MX-FP4 models. Please install it with `pip install "
-            "amd-quark`."
-        ) from err
+    quark_dequant = _quark_mxfp4_dequant()
+    if quark_dequant is not None:
+        return quark_dequant(x, scale, float_dtype)
 
-    return mx.dq_mxfp4(x, scale, float_dtype)
+    logger.warning_once(
+        "The amd-quark MXFP4 dequantizer could not be imported; using the "
+        "in-tree decoder instead."
+    )
+    if x.is_cuda and x.is_contiguous() and scale.is_contiguous():
+        return _dequant_mxfp4_triton(x, scale, float_dtype)
+    return _dequant_mxfp4_torch(x, scale, float_dtype)
 
 
 def _dequant_mxfp4_fake(

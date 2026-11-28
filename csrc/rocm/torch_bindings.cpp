@@ -866,6 +866,14 @@ TORCH_LIBRARY_EXPAND(TORCH_EXTENSION_NAME, rocm_ops) {
       "sample_from_anchor) -> ()");
   rocm_ops.impl("inkling2_dspark_prepare_inputs", torch::kCUDA,
                 &inkling2_dspark_prepare_inputs);
+  rocm_ops.def(
+      "moe_mxfp4_fp8_gemm_rdna2(Tensor a_q, Tensor a_scales, Tensor! c, "
+      "Tensor b_q_weight, Tensor b_scales, Tensor topk_weights, "
+      "Tensor sorted_token_ids, Tensor expert_ids, "
+      "Tensor num_tokens_post_padded, int top_k, int block_size_m, "
+      "bool mul_topk_weight, int output_topk) -> ()");
+  rocm_ops.impl("moe_mxfp4_fp8_gemm_rdna2", torch::kCUDA,
+                &moe_mxfp4_fp8_gemm_rdna2);
 
   // W4A4 MXFP4 dense (non-MoE) GEMM kernel for RDNA2 (gfx1030).
   // Used for MXFP4 attention and shared experts.
@@ -975,7 +983,7 @@ TORCH_LIBRARY_EXPAND(TORCH_EXTENSION_NAME, rocm_ops) {
   rocm_ops.impl("dsv4_mhc_pre_rdna", torch::kCUDA, &dsv4_mhc_pre_rdna);
   rocm_ops.def(
       "dsv4_mhc_post_rdna(Tensor x, Tensor residual, Tensor post, "
-      "Tensor comb) -> Tensor");
+      "Tensor comb, bool strict_fp32_order=False) -> Tensor");
   rocm_ops.impl("dsv4_mhc_post_rdna", torch::kCUDA, &dsv4_mhc_post_rdna);
 
   // INT8 per-(token, head) KV-cache writer for RDNA2 (gfx1030).

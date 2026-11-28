@@ -528,7 +528,8 @@ std::vector<torch::Tensor> dsv4_mhc_pre_rdna(
 torch::Tensor dsv4_mhc_post_rdna(torch::Tensor const& x,
                                  torch::Tensor const& residual,
                                  torch::Tensor const& post,
-                                 torch::Tensor const& comb);
+                                 torch::Tensor const& comb,
+                                 bool strict_fp32_order);
 
 // INT8 per-(token, head) KV-cache writer for AMD RDNA2 (gfx1030).
 // Symmetric signed int8 quantize + write to the interleaved cache
@@ -934,6 +935,9 @@ void moe_mxfp8_gemm_hybrid_rdna2(
     torch::Tensor a, torch::Tensor c, torch::Tensor dev_q_weight,
     torch::Tensor dev_scales, torch::Tensor host_q_weight,
     torch::Tensor host_scales, torch::Tensor resident_map,
+void moe_mxfp4_fp8_gemm_rdna2(
+    torch::Tensor a_q, torch::Tensor a_scales, torch::Tensor c,
+    torch::Tensor b_q_weight, torch::Tensor b_scales,
     torch::Tensor topk_weights, torch::Tensor sorted_token_ids,
     torch::Tensor expert_ids, torch::Tensor num_tokens_post_padded,
     int64_t top_k, int64_t block_size_m, bool mul_topk_weight,

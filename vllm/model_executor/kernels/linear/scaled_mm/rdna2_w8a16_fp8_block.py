@@ -21,6 +21,7 @@ back to FP16 in the kernel is wasted work. Skipping the act quant is a
 strict win on gfx1030 (same compute, half the activation bandwidth).
 """
 
+import os
 from typing import ClassVar
 
 import torch
@@ -34,6 +35,39 @@ from .BlockScaledMMLinearKernel import Fp8BlockScaledMMLinearKernel
 # dequant of the weight + rocBLAS is faster (crossover 256..512 at
 # K4096 N1024; ~2x at M=2048 on gfx1030).
 W8A16_FP8_MAX_TOKENS = 256
+_BF16_REFERENCE = os.environ.get("VLLM_RDNA2_DENSE_BF16_REFERENCE", "0") == "1"
+
+
+def _dynamic_fp8_qdq(x: torch.Tensor, block_size: int = 128) -> torch.Tensor:
+    """Checkpoint-reference E4M3 activation Q/DQ with UE8M0 scales."""
+    n = x.shape[-1]
+    blocks = x.float().reshape(-1, n // block_size, block_size)
+    amax = blocks.abs().amax(dim=-1).clamp_min(1e-4)
+    scale = torch.exp2(torch.ceil(torch.log2(amax / 448.0)))
+    scale = scale.to(torch.float8_e8m0fnu).float()
+    quantized = (blocks / scale.unsqueeze(-1)).clamp(-448.0, 448.0)
+    quantized = quantized.to(torch.float8_e4m3fn)
+    return (quantized.float() * scale.unsqueeze(-1)).reshape_as(x)
+
+
+def _bf16_reference_mm(
+    x: torch.Tensor,
+    w_kn: torch.Tensor,
+    scales: torch.Tensor,
+    group_size: int,
+) -> torch.Tensor:
+    """Reference FP8-weight GEMM with FP32 accumulation and BF16 output."""
+    k, n = w_kn.shape
+    weight = w_kn.view(torch.float8_e4m3fn).float()
+    scale_values = (
+        scales.view(torch.float8_e8m0fnu).float()
+        if scales.dtype == torch.uint8
+        else scales.float()
+    )
+    weight = weight.view(k // group_size, group_size, n)
+    weight = weight * scale_values[:, None, :]
+    x_qdq = _dynamic_fp8_qdq(x)
+    return torch.mm(x_qdq, weight.view(k, n)).to(torch.bfloat16)
 
 
 def w8a16_fp8_mm(
@@ -47,16 +81,28 @@ def w8a16_fp8_mm(
     """``x @ dequant(w_kn)`` for fp16 ``x`` [M, K], fp8 bytes ``w_kn`` [K, N]
     and fp16 block scales [K / group_size, N].
 
-    Small M runs the W8A16 kernel; large M dequantizes the weight into a
-    transient fp16 buffer (no persistent copy) and uses rocBLAS. ``out``
-    (fp16 [M, N]) is written in full; ``out_zeroed`` says it is already zero
-    (saves a fill on the W8A16 path).
+    Small fp16 M runs the W8A16 kernel; large M and non-fp16 activations
+    dequantize the weight into a transient activation-dtype buffer (no
+    persistent copy) and use rocBLAS. ``out`` is written in full;
+    ``out_zeroed`` says it is already zero (saves a fill on the W8A16 path).
     """
     m = x.shape[0]
     k, n = w_kn.shape
-    if m > W8A16_FP8_MAX_TOKENS:
-        w = w_kn.view(torch.float8_e4m3fn).to(torch.float16)
-        w.view(k // group_size, group_size, n).mul_(scales[:, None, :])
+    if _BF16_REFERENCE and x.dtype == torch.bfloat16:
+        result = _bf16_reference_mm(x, w_kn, scales, group_size)
+        if out is None:
+            return result
+        out.copy_(result.to(out.dtype))
+        return out
+    use_dequant_mm = (
+        m > W8A16_FP8_MAX_TOKENS
+        or x.dtype != torch.float16
+        or (out is not None and out.dtype != torch.float16)
+    )
+    if use_dequant_mm:
+        w = w_kn.view(torch.float8_e4m3fn).to(x.dtype)
+        scale_rows = scales.to(x.dtype)[:, None, :]
+        w.view(k // group_size, group_size, n).mul_(scale_rows)
         if out is None:
             return torch.mm(x, w)
         return torch.mm(x, w, out=out)
@@ -66,6 +112,47 @@ def w8a16_fp8_mm(
         out.zero_()
     # The kernel atomic-adds into the pre-zeroed output.
     ops.gemm_w8a16_fp8_dense(x, w_kn.view(torch.uint8), scales, out, group_size)
+    return out
+
+
+def w8a16_fp8_bf16_fp32_mm(
+    x: torch.Tensor,
+    w_kn: torch.Tensor,
+    scales: torch.Tensor,
+    group_size: int,
+    out: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Deterministic BF16-input FP8-weight GEMM for decode-sized matrices.
+
+    gfx1030 has no BF16 dot-product instruction. The HIP kernel promotes each
+    BF16 activation directly to FP32, decodes the checkpoint E4M3 weight
+    exactly, applies its UE8M0 scale in FP32, and writes one FP32 partial per
+    256-wide K tile. The fixed-order reduction below avoids both a raw
+    BF16-to-FP16 activation cast and split-K atomic nondeterminism.
+    """
+    if x.dtype != torch.bfloat16:
+        raise TypeError(f"BF16 fast GEMM requires BF16 input, got {x.dtype}")
+    if scales.dtype != torch.float32:
+        raise TypeError(f"BF16 fast GEMM requires FP32 scales, got {scales.dtype}")
+
+    m, k = x.shape
+    weight_k, n = w_kn.shape
+    if weight_k != k:
+        raise ValueError(f"K mismatch: input={k}, weight={weight_k}")
+
+    num_k_tiles = (k + 255) // 256
+    partials = torch.empty((num_k_tiles, m, n), dtype=torch.float32, device=x.device)
+    ops.gemm_w8a16_fp8_dense(
+        x.contiguous(),
+        w_kn.view(torch.uint8),
+        scales,
+        partials,
+        group_size,
+    )
+    result = partials.sum(dim=0).to(torch.bfloat16)
+    if out is None:
+        return result
+    out.copy_(result.to(out.dtype))
     return out
 
 
@@ -94,8 +181,10 @@ class RDNA2W8A16Fp8BlockLinearKernel(Fp8BlockScaledMMLinearKernel):
         ):
             return (
                 False,
-                "torch.ops._rocm_C.gemm_w8a16_fp8_dense missing -- rebuild "
-                "C++ extension (CUTLASS blocker)",
+                (
+                    "torch.ops._rocm_C.gemm_w8a16_fp8_dense missing -- rebuild "
+                    "C++ extension (CUTLASS blocker)"
+                ),
             )
 
         return True, None
@@ -110,16 +199,20 @@ class RDNA2W8A16Fp8BlockLinearKernel(Fp8BlockScaledMMLinearKernel):
         if c.input_dtype != torch.float16:
             return (
                 False,
-                f"RDNA2 W8A16 FP8 block kernel only supports fp16 input "
-                f"(got {c.input_dtype})",
+                (
+                    "RDNA2 W8A16 FP8 block kernel only supports fp16 input "
+                    f"(got {c.input_dtype})"
+                ),
             )
 
         # fp16 output only (atomic_add_pk4_f16 emits packed CAS on fp16).
         if c.out_dtype != torch.float16:
             return (
                 False,
-                f"RDNA2 W8A16 FP8 block kernel only supports fp16 output "
-                f"(got {c.out_dtype})",
+                (
+                    "RDNA2 W8A16 FP8 block kernel only supports fp16 output "
+                    f"(got {c.out_dtype})"
+                ),
             )
 
         # Block-strategy weight quant: positive N-block AND K-block.
@@ -127,17 +220,21 @@ class RDNA2W8A16Fp8BlockLinearKernel(Fp8BlockScaledMMLinearKernel):
         if not (ws.row > 0 and ws.col > 0):
             return (
                 False,
-                "RDNA2 W8A16 FP8 block kernel requires block-quant weight "
-                f"scales with positive N-block and K-block (got "
-                f"group_shape={ws})",
+                (
+                    "RDNA2 W8A16 FP8 block kernel requires block-quant weight "
+                    "scales with positive N-block and K-block "
+                    f"(got group_shape={ws})"
+                ),
             )
 
         # Symmetric weight quant only (kernel assumes zero=null).
         if not c.weight_quant_key.symmetric:
             return (
                 False,
-                "RDNA2 W8A16 FP8 block kernel only supports symmetric "
-                f"weight quant (asymmetric={not c.weight_quant_key.symmetric})",
+                (
+                    "RDNA2 W8A16 FP8 block kernel only supports symmetric "
+                    f"weight quant (asymmetric={not c.weight_quant_key.symmetric})"
+                ),
             )
 
         # Activation quant: the BLOCK scheme's activation quant key has a
@@ -195,6 +292,12 @@ class RDNA2W8A16Fp8BlockLinearKernel(Fp8BlockScaledMMLinearKernel):
             return super().apply_weights(layer, x, bias, **kwargs)
         weight = layer.weight  # logical [N, K], K-major storage
         n, k = weight.shape
+        if _BF16_REFERENCE and x.dtype == torch.bfloat16:
+            x_2d = x.reshape(-1, k).contiguous()
+            out = w8a16_fp8_mm(x_2d, weight.t(), scales, k // scales.shape[0])
+            if bias is not None:
+                out = out + bias
+            return out.to(self.config.out_dtype).view(*x.shape[:-1], n)
         # The kernel assumes dense rows (row stride K); callers pass split
         # views such as the q-lora half of a fused projection.
         x_2d = x.reshape(-1, k).to(torch.float16).contiguous()
@@ -215,6 +318,15 @@ class RDNA2W8A16Fp8BlockLinearKernel(Fp8BlockScaledMMLinearKernel):
         # tensor we must not consume. Some paths (indexer, MLA) pass
         # bf16 -- gfx1030 has no v_dot2_f32_bf16 so we cast to fp16
         # (no precision loss vs the model's intended fp16 path).
+        if _BF16_REFERENCE and A.dtype == torch.bfloat16:
+            N, K = B.shape
+            block_n = self.weight_group_shape.row
+            block_k = self.weight_group_shape.col
+            scales = Bs
+            if scales.shape == (N // block_n, K // block_k):
+                scales = scales.t()
+            scales = scales.repeat_interleave(block_n, dim=1)
+            return _bf16_reference_mm(A, B.t().contiguous(), scales, block_k)
         if A.dtype == torch.bfloat16:
             A = A.to(torch.float16)
         assert A.dtype == torch.float16, (

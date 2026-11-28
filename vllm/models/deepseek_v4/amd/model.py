@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 import copy
+import os
 import typing
 import weakref
 from collections.abc import Callable, Iterable
@@ -13,6 +14,7 @@ import torch.nn as nn
 
 import vllm.envs as envs
 from vllm._aiter_ops import rocm_aiter_ops
+from vllm.compilation.breakable_cudagraph import eager_break_during_capture
 from vllm.config import VllmConfig
 from vllm.distributed import (
     get_pp_group,
@@ -97,6 +99,7 @@ from vllm.v1.worker.ubatching import dbo_current_ubatch_token_offset
 from ..common.mm_preprocess import IMAGE_SENTINEL_BASE_ID
 
 logger = init_logger(__name__)
+_EAGER_MHC = os.environ.get("VLLM_DSV4_EAGER_MHC", "0") == "1"
 
 
 def _split_fused_routed_expert_weights(
@@ -155,6 +158,23 @@ class DeepseekV4MLP(nn.Module):
             disable_tp=is_sequence_parallel,
             prefix=f"{prefix}.down_proj",
         )
+        generic_bf16_reference = (
+            os.environ.get("VLLM_DSV4_GENERIC_DENSE_BF16_REFERENCE", "0") == "1"
+        )
+        shared_bf16_reference = (
+            os.environ.get("VLLM_DSV4_SHARED_EXPERT_BF16_REFERENCE", "0") == "1"
+            and ".ffn.shared_experts" in prefix
+        )
+        projection_bf16_reference = generic_bf16_reference or shared_bf16_reference
+        if projection_bf16_reference:
+            self.gate_up_proj._dsv4_bf16_reference = True
+            self.down_proj._dsv4_bf16_reference = True
+        if (
+            not reduce_results
+            and not is_sequence_parallel
+            and projection_bf16_reference
+        ):
+            self.down_proj._dsv4_reference_fp32_output = True
         if hidden_act != "silu":
             raise ValueError(
                 f"Unsupported activation: {hidden_act}. Only silu is supported for now."
@@ -163,6 +183,16 @@ class DeepseekV4MLP(nn.Module):
             self.act_fn = SiluAndMulWithClamp(swiglu_limit)
         else:
             self.act_fn = SiluAndMul()
+        self._swiglu_limit = swiglu_limit
+        # Keep the activation-semantics switch separable from the much slower
+        # reference GEMMs.  The legacy generic-dense flag still enables both
+        # for backwards compatibility; the activation-only flag lets gfx1030
+        # use its normal BF16->FP8 projection path while evaluating the clamp,
+        # SiLU, and multiply in FP32 before the BF16 boundary.
+        self._bf16_reference_activation = (
+            projection_bf16_reference
+            or os.environ.get("VLLM_DSV4_BF16_REFERENCE_ACTIVATION", "0") == "1"
+        )
 
         # gate_up_proj B-preshuffle (ColumnParallel -> no all-reduce); set at load.
         self._gateup = rocm_aiter_ops.is_enabled()
@@ -219,7 +249,20 @@ class DeepseekV4MLP(nn.Module):
             )
         else:
             gate_up, _ = self.gate_up_proj(x)
-        x = self.act_fn(gate_up)
+        if self._bf16_reference_activation and gate_up.dtype == torch.bfloat16:
+            # Match the reference model's shared/dense MLP semantics: preserve
+            # BF16 at the projection boundaries, but evaluate SwiGLU in FP32.
+            # The generic HIP activation kernel otherwise rounds the sigmoid
+            # and multiply in BF16, which is enough to perturb every MoE layer.
+            d = gate_up.shape[-1] // 2
+            gate = gate_up[..., :d].float()
+            up = gate_up[..., d:].float()
+            if self._swiglu_limit is not None:
+                gate = gate.clamp(max=self._swiglu_limit)
+                up = up.clamp(min=-self._swiglu_limit, max=self._swiglu_limit)
+            x = (torch.nn.functional.silu(gate) * up).to(gate_up.dtype)
+        else:
+            x = self.act_fn(gate_up)
         x, _ = self.down_proj(x)
         return x
 
@@ -740,6 +783,10 @@ class DeepseekV4MoE(nn.Module):
             self.shared_experts = None
         else:
             intermediate_size = config.moe_intermediate_size * config.n_shared_experts
+            replicate_reference_shared = (
+                vllm_config.parallel_config.enable_expert_parallel
+                and os.environ.get("VLLM_DSV4_GENERIC_DENSE_BF16_REFERENCE", "0") == "1"
+            )
 
             self.shared_experts = DeepseekV4MLP(
                 hidden_size=config.hidden_size,
@@ -748,6 +795,7 @@ class DeepseekV4MoE(nn.Module):
                 swiglu_limit=self.swiglu_limit,
                 quant_config=shared_quant_config,
                 reduce_results=False,
+                is_sequence_parallel=replicate_reference_shared,
                 prefix=f"{prefix}.shared_experts",
             )
 
@@ -909,6 +957,7 @@ class DeepseekV4DecoderLayer(nn.Module):
 
         config = vllm_config.model_config.hf_config
         self.hidden_size = config.hidden_size
+        self.layer_idx = extract_layer_index(prefix)
 
         self.rms_norm_eps = config.rms_norm_eps
         self.attn = _attention_cls()(
@@ -1004,6 +1053,35 @@ class DeepseekV4DecoderLayer(nn.Module):
 
         When ``norm_weight`` is set, RMSNorm is fused into the pre kernel.
         """
+        if _EAGER_MHC:
+            outer_shape = x.shape[:-2]
+            post_mix = torch.empty(
+                (*outer_shape, self.hc_mult, 1),
+                dtype=torch.float32,
+                device=x.device,
+            )
+            res_mix = torch.empty(
+                (*outer_shape, self.hc_mult, self.hc_mult),
+                dtype=torch.float32,
+                device=x.device,
+            )
+            layer_input = torch.empty(
+                (*outer_shape, self.hidden_size),
+                dtype=x.dtype,
+                device=x.device,
+            )
+            self._hc_pre_eager(
+                x,
+                hc_fn,
+                hc_scale,
+                hc_base,
+                norm_weight,
+                norm_eps,
+                post_mix,
+                res_mix,
+                layer_input,
+            )
+            return layer_input, post_mix, res_mix
         post_mix, res_mix, layer_input = self.mhc_pre(
             residual=x,
             fn=hc_fn,
@@ -1019,6 +1097,36 @@ class DeepseekV4DecoderLayer(nn.Module):
         )
         return layer_input, post_mix, res_mix
 
+    @eager_break_during_capture
+    def _hc_pre_eager(
+        self,
+        x: torch.Tensor,
+        hc_fn: torch.Tensor,
+        hc_scale: torch.Tensor,
+        hc_base: torch.Tensor,
+        norm_weight: torch.Tensor | None,
+        norm_eps: float,
+        post_mix_out: torch.Tensor,
+        res_mix_out: torch.Tensor,
+        layer_input_out: torch.Tensor,
+    ) -> None:
+        post_mix, res_mix, layer_input = self.mhc_pre(
+            residual=x,
+            fn=hc_fn,
+            hc_scale=hc_scale,
+            hc_base=hc_base,
+            rms_eps=self.rms_norm_eps,
+            hc_pre_eps=self.hc_eps,
+            hc_sinkhorn_eps=self.hc_eps,
+            hc_post_mult_value=self.hc_post_alpha,
+            sinkhorn_repeat=self.hc_sinkhorn_iters,
+            norm_weight=norm_weight,
+            norm_eps=norm_eps,
+        )
+        post_mix_out.copy_(post_mix)
+        res_mix_out.copy_(res_mix)
+        layer_input_out.copy_(layer_input)
+
     def hc_post(
         self,
         x: torch.Tensor,
@@ -1026,7 +1134,124 @@ class DeepseekV4DecoderLayer(nn.Module):
         post: torch.Tensor,
         comb: torch.Tensor,
     ):
+        if _EAGER_MHC:
+            output = torch.empty_like(residual)
+            self._hc_post_eager(x, residual, post, comb, output)
+            return output
         return self.mhc_post(x, residual, post, comb)
+
+    @eager_break_during_capture
+    def _hc_post_eager(
+        self,
+        x: torch.Tensor,
+        residual: torch.Tensor,
+        post: torch.Tensor,
+        comb: torch.Tensor,
+        output: torch.Tensor,
+    ) -> None:
+        output.copy_(self.mhc_post(x, residual, post, comb))
+
+    def _call_mhc_fused_post_pre(
+        self,
+        x: torch.Tensor,
+        residual: torch.Tensor,
+        post_mix: torch.Tensor,
+        res_mix: torch.Tensor,
+        hc_fn: torch.Tensor,
+        hc_scale: torch.Tensor,
+        hc_base: torch.Tensor,
+        norm_weight: torch.Tensor | None,
+        norm_eps: float,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        if not _EAGER_MHC:
+            return self.mhc_fused_post_pre(
+                x,
+                residual,
+                post_mix,
+                res_mix,
+                hc_fn,
+                hc_scale,
+                hc_base,
+                self.rms_norm_eps,
+                self.hc_eps,
+                self.hc_eps,
+                self.hc_post_alpha,
+                self.hc_sinkhorn_iters,
+                norm_weight=norm_weight,
+                norm_eps=norm_eps,
+            )
+
+        outer_shape = residual.shape[:-2]
+        residual_out = torch.empty_like(residual)
+        post_mix_out = torch.empty(
+            (*outer_shape, self.hc_mult, 1),
+            dtype=torch.float32,
+            device=residual.device,
+        )
+        res_mix_out = torch.empty(
+            (*outer_shape, self.hc_mult, self.hc_mult),
+            dtype=torch.float32,
+            device=residual.device,
+        )
+        layer_input_out = torch.empty(
+            (*outer_shape, self.hidden_size),
+            dtype=residual.dtype,
+            device=residual.device,
+        )
+        self._mhc_fused_post_pre_eager(
+            x,
+            residual,
+            post_mix,
+            res_mix,
+            hc_fn,
+            hc_scale,
+            hc_base,
+            norm_weight,
+            norm_eps,
+            residual_out,
+            post_mix_out,
+            res_mix_out,
+            layer_input_out,
+        )
+        return residual_out, post_mix_out, res_mix_out, layer_input_out
+
+    @eager_break_during_capture
+    def _mhc_fused_post_pre_eager(
+        self,
+        x: torch.Tensor,
+        residual: torch.Tensor,
+        post_mix: torch.Tensor,
+        res_mix: torch.Tensor,
+        hc_fn: torch.Tensor,
+        hc_scale: torch.Tensor,
+        hc_base: torch.Tensor,
+        norm_weight: torch.Tensor | None,
+        norm_eps: float,
+        residual_out: torch.Tensor,
+        post_mix_out: torch.Tensor,
+        res_mix_out: torch.Tensor,
+        layer_input_out: torch.Tensor,
+    ) -> None:
+        result = self.mhc_fused_post_pre(
+            x,
+            residual,
+            post_mix,
+            res_mix,
+            hc_fn,
+            hc_scale,
+            hc_base,
+            self.rms_norm_eps,
+            self.hc_eps,
+            self.hc_eps,
+            self.hc_post_alpha,
+            self.hc_sinkhorn_iters,
+            norm_weight=norm_weight,
+            norm_eps=norm_eps,
+        )
+        residual_out.copy_(result[0])
+        post_mix_out.copy_(result[1])
+        res_mix_out.copy_(result[2])
+        layer_input_out.copy_(result[3])
 
     def _forward_fused_post_pre(
         self,
@@ -1053,7 +1278,7 @@ class DeepseekV4DecoderLayer(nn.Module):
                 norm_eps=attn_norm_eps,
             )
         else:
-            residual, post_mix, res_mix, x = self.mhc_fused_post_pre(
+            residual, post_mix, res_mix, x = self._call_mhc_fused_post_pre(
                 x,
                 residual,
                 post_mix,
@@ -1061,13 +1286,8 @@ class DeepseekV4DecoderLayer(nn.Module):
                 self.hc_attn_fn,
                 self.hc_attn_scale,
                 self.hc_attn_base,
-                self.rms_norm_eps,
-                self.hc_eps,
-                self.hc_eps,
-                self.hc_post_alpha,
-                self.hc_sinkhorn_iters,
-                norm_weight=attn_norm_weight,
-                norm_eps=attn_norm_eps,
+                attn_norm_weight,
+                attn_norm_eps,
             )
 
         if not self.fuse_mhc_rmsnorm:
@@ -1076,7 +1296,7 @@ class DeepseekV4DecoderLayer(nn.Module):
 
         ffn_norm_weight = self.ffn_norm.weight if self.fuse_mhc_rmsnorm else None
         ffn_norm_eps = self.ffn_norm.variance_epsilon if self.fuse_mhc_rmsnorm else 0.0
-        residual, post_mix, res_mix, x = self.mhc_fused_post_pre(
+        residual, post_mix, res_mix, x = self._call_mhc_fused_post_pre(
             x,
             residual,
             post_mix,
@@ -1084,13 +1304,8 @@ class DeepseekV4DecoderLayer(nn.Module):
             self.hc_ffn_fn,
             self.hc_ffn_scale,
             self.hc_ffn_base,
-            self.rms_norm_eps,
-            self.hc_eps,
-            self.hc_eps,
-            self.hc_post_alpha,
-            self.hc_sinkhorn_iters,
-            norm_weight=ffn_norm_weight,
-            norm_eps=ffn_norm_eps,
+            ffn_norm_weight,
+            ffn_norm_eps,
         )
         if not self.fuse_mhc_rmsnorm:
             x = self.ffn_norm(x)

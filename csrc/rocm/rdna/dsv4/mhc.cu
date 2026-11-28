@@ -64,6 +64,23 @@ __device__ __forceinline__ __hip_bfloat16 from_f32<__hip_bfloat16>(float v) {
   return __float2bfloat16(v);
 }
 
+// Keep the opt-in strict mHC post path identical to the fixed-order Torch
+// reference. Clang 22 contracts nested __fmul_rn/__fadd_rn calls into
+// v_fmac_f32 on gfx1030 even under `#pragma clang fp contract(off)`, changing
+// the BF16-rounded result for a small number of elements. Inline RDNA vector
+// ALU instructions make the intermediate FP32 rounding points explicit.
+__device__ __forceinline__ float strict_mul_f32(float a, float b) {
+  float out;
+  asm volatile("v_mul_f32 %0, %1, %2" : "=v"(out) : "v"(a), "v"(b));
+  return out;
+}
+
+__device__ __forceinline__ float strict_add_f32(float a, float b) {
+  float out;
+  asm volatile("v_add_f32 %0, %1, %2" : "=v"(out) : "v"(a), "v"(b));
+  return out;
+}
+
 __device__ __forceinline__ float sigmoidf(float x) {
   return 1.0f / (1.0f + expf(-x));
 }
@@ -215,13 +232,14 @@ __global__ __launch_bounds__(kPreThreads) void mhc_pre_kernel(
   }
 }
 
-template <typename T>
+template <typename T, bool StrictFp32Order>
 __global__ void mhc_post_kernel(const T* __restrict__ x,         // [T, H]
                                 const T* __restrict__ residual,  // [T, HC, H]
                                 const float* __restrict__ post,  // [T, HC]
                                 const float* __restrict__ comb,  // [T, HC, HC]
                                 T* __restrict__ out,             // [T, HC, H]
-                                int hidden) {
+                                int hidden,
+                                float* __restrict__ dbg_acc = nullptr) {
   const int t = blockIdx.y;
   const int h = blockIdx.x * blockDim.x + threadIdx.x;
   if (h >= hidden) return;
@@ -231,9 +249,18 @@ __global__ void mhc_post_kernel(const T* __restrict__ x,         // [T, H]
   const float xv = to_f32(x[static_cast<int64_t>(t) * hidden + h]);
   const float* cm = comb + t * kHc * kHc;
   for (int j = 0; j < kHc; j++) {
-    float acc = 0.0f;
-    for (int i = 0; i < kHc; i++) acc += cm[i * kHc + j] * r[i];
-    acc += post[t * kHc + j] * xv;
+    float acc;
+    if constexpr (StrictFp32Order) {
+      acc = strict_mul_f32(cm[j], r[0]);
+#pragma unroll
+      for (int i = 1; i < kHc; i++)
+        acc = strict_add_f32(acc, strict_mul_f32(cm[i * kHc + j], r[i]));
+      acc = strict_add_f32(acc, strict_mul_f32(post[t * kHc + j], xv));
+    } else {
+      acc = 0.0f;
+      for (int i = 0; i < kHc; i++) acc += cm[i * kHc + j] * r[i];
+      acc += post[t * kHc + j] * xv;
+    }
     out[base + j * hidden + h] = from_f32<T>(acc);
   }
 }
@@ -280,16 +307,21 @@ std::vector<torch::Tensor> dsv4_mhc_pre_rdna(
   const at::cuda::OptionalCUDAGuard device_guard(device_of(residual));
   auto stream = at::cuda::getCurrentCUDAStream();
   const int n = d::kHc * hidden;
-  const int chunk = (n + d::kPreSplits - 1) / d::kPreSplits;
+  // Adaptive K-splits for the fused x @ fn^T projection. Decode / small tiles
+  // need many splits for GPU occupancy; large prefill tiles already have enough
+  // token-parallelism, so fewer splits are faster (validated in isolation:
+  // splitk-adaptive, T>=32 -> 4 stays <=2x rocBLAS; T<32 keeps 32, unchanged).
+  const int splits = (num_tokens >= 32) ? 4 : d::kPreSplits;
+  const int chunk = (n + splits - 1) / splits;
   torch::Tensor partials;
   if (given_fn) {
-    partials = torch::empty({num_tokens, d::kPreSplits, d::kMix + 1}, f32);
+    partials = torch::empty({num_tokens, splits, d::kMix + 1}, f32);
   }
   auto launch = [&](auto tag) {
     using T = decltype(tag);
     if (given_fn) {
       d::mhc_pre_partial_kernel<T>
-          <<<dim3(d::kPreSplits, static_cast<int>(num_tokens)), d::kPreThreads,
+          <<<dim3(splits, static_cast<int>(num_tokens)), d::kPreThreads,
              0, stream>>>(reinterpret_cast<const T*>(residual.data_ptr()),
                           mixes.data_ptr<float>(), partials.data_ptr<float>(),
                           n, chunk);
@@ -298,7 +330,7 @@ std::vector<torch::Tensor> dsv4_mhc_pre_rdna(
         <<<static_cast<int>(num_tokens), d::kPreThreads, 0, stream>>>(
             reinterpret_cast<const T*>(residual.data_ptr()),
             given_fn ? nullptr : mixes.data_ptr<float>(),
-            given_fn ? partials.data_ptr<float>() : nullptr, d::kPreSplits,
+            given_fn ? partials.data_ptr<float>() : nullptr, splits,
             hc_scale.data_ptr<float>(), hc_base.data_ptr<float>(),
             post.data_ptr<float>(), comb.data_ptr<float>(),
             reinterpret_cast<T*>(layer_input.data_ptr()), hidden,
@@ -318,7 +350,8 @@ std::vector<torch::Tensor> dsv4_mhc_pre_rdna(
 torch::Tensor dsv4_mhc_post_rdna(torch::Tensor const& x,         // [T, H]
                                  torch::Tensor const& residual,  // [T, HC, H]
                                  torch::Tensor const& post,      // [T, HC, 1]
-                                 torch::Tensor const& comb) {    // [T, HC, HC]
+                                 torch::Tensor const& comb,      // [T, HC, HC]
+                                 bool strict_fp32_order) {
   namespace d = vllm::rdna::dsv4;
   TORCH_CHECK(residual.is_cuda() && residual.dim() == 3 &&
                   residual.size(1) == d::kHc && residual.is_contiguous(),
@@ -346,10 +379,19 @@ torch::Tensor dsv4_mhc_post_rdna(torch::Tensor const& x,         // [T, H]
   dim3 grid((hidden + kThreads - 1) / kThreads, static_cast<int>(num_tokens));
   auto launch = [&](auto tag) {
     using T = decltype(tag);
-    d::mhc_post_kernel<T><<<grid, kThreads, 0, stream>>>(
-        reinterpret_cast<const T*>(x.data_ptr()),
-        reinterpret_cast<const T*>(residual.data_ptr()), post.data_ptr<float>(),
-        comb.data_ptr<float>(), reinterpret_cast<T*>(out.data_ptr()), hidden);
+    if (strict_fp32_order) {
+      d::mhc_post_kernel<T, true><<<grid, kThreads, 0, stream>>>(
+          reinterpret_cast<const T*>(x.data_ptr()),
+          reinterpret_cast<const T*>(residual.data_ptr()),
+          post.data_ptr<float>(), comb.data_ptr<float>(),
+          reinterpret_cast<T*>(out.data_ptr()), hidden);
+    } else {
+      d::mhc_post_kernel<T, false><<<grid, kThreads, 0, stream>>>(
+          reinterpret_cast<const T*>(x.data_ptr()),
+          reinterpret_cast<const T*>(residual.data_ptr()),
+          post.data_ptr<float>(), comb.data_ptr<float>(),
+          reinterpret_cast<T*>(out.data_ptr()), hidden);
+    }
   };
   if (residual.scalar_type() == at::kHalf) {
     launch(__half{});

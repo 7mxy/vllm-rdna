@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+import os
 from collections.abc import Callable, Iterable
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, cast
@@ -60,6 +61,9 @@ from vllm.utils.torch_utils import (
     LayerName,
     direct_register_custom_op,
 )
+
+_DSV4_MOE_FP32_REDUCE = os.environ.get("VLLM_DSV4_MOE_FP32_REDUCE", "0") == "1"
+_RDNA2_MOE_BF16_REFERENCE = os.environ.get("VLLM_RDNA2_MOE_BF16_REFERENCE", "0") == "1"
 
 logger = init_logger(__name__)
 
@@ -523,9 +527,20 @@ class MoERunner(MoERunnerInterface):
             and (self.moe_config.tp_size > 1 or self.moe_config.ep_size > 1)
             and not output_is_reduced
         ):
-            states = tensor_model_parallel_all_reduce(states)
+            if _DSV4_MOE_FP32_REDUCE and states.dtype == torch.bfloat16:
+                # Preserve the local BF16 boundary, but round the inter-rank
+                # sum only once. BF16 collectives change intermediate rounding
+                # with message size even when each rank's token input is equal.
+                states = tensor_model_parallel_all_reduce(states.float()).to(
+                    states.dtype
+                )
+            else:
+                states = tensor_model_parallel_all_reduce(states)
 
-        return states[..., :trunc_size] if trunc_size is not None else states
+        states = states[..., :trunc_size] if trunc_size is not None else states
+        if _RDNA2_MOE_BF16_REFERENCE and states.dtype == torch.float32:
+            states = states.to(self.moe_config.in_dtype)
+        return states
 
     def _encode_layer_name(self) -> str | LayerName:
         if _USE_LAYERNAME:
@@ -791,6 +806,22 @@ class MoERunner(MoERunnerInterface):
             fused_output = fused_output[..., :og_hidden_dim_pre_xform]
 
         fused_output_is_reduced = self._fused_output_is_reduced
+        replicated_reference_shared = (
+            _RDNA2_MOE_BF16_REFERENCE
+            and self.moe_config.use_ep
+            and shared_output is not None
+            and fused_output.dtype == torch.float32
+            and shared_output.dtype == self.moe_config.in_dtype
+        )
+
+        if (
+            _RDNA2_MOE_BF16_REFERENCE
+            and shared_output is not None
+            and fused_output.dtype == torch.float32
+            and not fused_output_is_reduced
+        ):
+            fused_output = tensor_model_parallel_all_reduce(fused_output)
+            fused_output_is_reduced = True
 
         # Latent routed output has to be reduced before output transform,
         # because the transform may include non-linear normalization.
@@ -803,9 +834,16 @@ class MoERunner(MoERunnerInterface):
 
         # If routed output is already reduced, reduce shared to match.
         # See note above re: the two all-reduce points.
-        shared_output = self._maybe_reduce_shared_expert_output(
-            shared_output, fused_output_is_reduced
-        )
+        if not replicated_reference_shared:
+            shared_output = self._maybe_reduce_shared_expert_output(
+                shared_output, fused_output_is_reduced
+            )
+        if (
+            _RDNA2_MOE_BF16_REFERENCE
+            and shared_output is not None
+            and shared_output.dtype == torch.float32
+        ):
+            shared_output = shared_output.to(self.moe_config.in_dtype)
 
         shared_output, fused_output = self._maybe_apply_routed_scale_to_output(
             shared_output, fused_output

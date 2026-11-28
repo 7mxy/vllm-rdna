@@ -1,6 +1,47 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+import os
+
 import torch
+
+
+def _use_deterministic_reference(component: str) -> bool:
+    """Select the fixed-order diagnostic for all mHC or one half of it."""
+    force_all = bool(os.environ.get("VLLM_DSV4_FORCE_TORCH_MHC"))
+    force_component = (
+        os.environ.get(f"VLLM_DSV4_FORCE_TORCH_MHC_{component}", "0") == "1"
+    )
+    return (force_all or force_component) and not bool(
+        os.environ.get("VLLM_DSV4_MHC_USE_ROCBLAS")
+    )
+
+
+def _use_rocblas_reference() -> bool:
+    return bool(os.environ.get("VLLM_DSV4_MHC_USE_ROCBLAS"))
+
+
+def _deterministic_fp32_linear(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    chunk_size: int = 512,
+) -> torch.Tensor:
+    """Small-output FP32 linear with a fixed reduction order.
+
+    ROCm SGEMM is not bit-deterministic for the single-token mHC projection
+    used by DeepSeek-V4 on RDNA2 (K=16384, N=24).  Chunk the reduction so the
+    diagnostic torch reference does not introduce run-to-run routing drift.
+    """
+    out = torch.zeros(
+        *x.shape[:-1],
+        weight.shape[0],
+        dtype=torch.float32,
+        device=x.device,
+    )
+    for start in range(0, x.shape[-1], chunk_size):
+        end = min(start + chunk_size, x.shape[-1])
+        partial = (x[..., None, start:end] * weight[None, :, start:end]).sum(dim=-1)
+        out = out + partial
+    return out
 
 
 def mhc_pre_delayed_torch(
@@ -102,9 +143,20 @@ def mhc_pre_torch(
     fn_flat = fn
 
     x = residual_flat.view(num_tokens, hc_mult * hidden_size).to(torch.float32)
-    mixes = torch.matmul(x, fn_flat.t())
-    sqrsum = x.square().sum(dim=-1, keepdim=True)
-    mixes = mixes * torch.rsqrt(sqrsum / (hc_mult * hidden_size) + rms_eps)
+    if _use_deterministic_reference("PRE"):
+        mixes = _deterministic_fp32_linear(x, fn_flat)
+    elif _use_rocblas_reference():
+        # Diagnostic parity with the bundled reference. This path is not
+        # deterministic on gfx1030; use it only to distinguish reduction-order
+        # drift from a semantic mismatch in the mHC equations.
+        mixes = torch.nn.functional.linear(x, fn_flat)
+    else:
+        mixes = torch.matmul(x, fn_flat.t())
+    if _use_rocblas_reference():
+        mixes = mixes * torch.rsqrt(x.square().mean(dim=-1, keepdim=True) + rms_eps)
+    else:
+        sqrsum = x.square().sum(dim=-1, keepdim=True)
+        mixes = mixes * torch.rsqrt(sqrsum / (hc_mult * hidden_size) + rms_eps)
 
     pre_logits = mixes[:, :hc_mult] * hc_scale[0] + hc_base[:hc_mult]
     pre_mix = torch.sigmoid(pre_logits) + hc_pre_eps
@@ -139,10 +191,26 @@ def mhc_post_torch(
     post_layer_mix: torch.Tensor,
     comb_res_mix: torch.Tensor,
 ) -> torch.Tensor:
-    mixed_residual = torch.einsum(
-        "...ij,...ih->...jh",
-        comb_res_mix.to(torch.float32),
-        residual.to(torch.float32),
-    )
+    comb_res_mix = comb_res_mix.to(torch.float32)
+    residual = residual.to(torch.float32)
+    if _use_deterministic_reference("POST"):
+        mixed_residual = comb_res_mix[..., 0, :, None] * residual[..., 0, None, :]
+        for stream_idx in range(1, residual.shape[-2]):
+            mixed_residual = mixed_residual + (
+                comb_res_mix[..., stream_idx, :, None]
+                * residual[..., stream_idx, None, :]
+            )
+    elif _use_rocblas_reference():
+        mixed_residual = torch.sum(
+            comb_res_mix.unsqueeze(-1) * residual.unsqueeze(-2), dim=-3
+        )
+    else:
+        mixed_residual = torch.einsum(
+            "...ij,...ih->...jh",
+            comb_res_mix,
+            residual,
+        )
     post_term = post_layer_mix.to(torch.float32) * x.unsqueeze(-2).to(torch.float32)
-    return (mixed_residual + post_term).to(residual.dtype)
+    if _use_rocblas_reference():
+        return (post_term + mixed_residual).to(x.dtype)
+    return (mixed_residual + post_term).to(x.dtype)

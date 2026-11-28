@@ -20,10 +20,19 @@ def _has_tilelang_mhc() -> bool:
     if current_platform.is_cuda():
         return True
     if current_platform.is_rocm():
+        from vllm.platforms.rdna import on_rdna_family
         from vllm.platforms.rocm import on_gfx942
 
         # TileLang MHC currently produces incorrect results on gfx942. Keep
         # gfx942 on the existing torch/triton fallbacks until that path is fixed.
+        #
+        # On RDNA (gfx1030/V620) the TileLang mHC-pre kernel hard-asserts
+        # residual.dtype == bfloat16, but RDNA has no bf16 and the DSV4 recipe
+        # runs fp16 (VLLM_RDNA_FORCE_FP16=1), so the assert fires in the first
+        # forward. Exclude RDNA here so forward_hip falls through to the fused
+        # RDNA HIP mHC kernel (_use_rdna_mhc) or the fp16-capable torch path.
+        if on_rdna_family():
+            return False
         return not on_gfx942()
     return False
 
@@ -44,10 +53,22 @@ def _rdna_mhc_available() -> bool:
 
 def _use_rdna_mhc(residual: torch.Tensor) -> bool:
     """RDNA (no TileLang / AITER): fused HIP mHC kernels for 4 streams."""
+    if __import__("os").environ.get("VLLM_DSV4_FORCE_TORCH_MHC"):
+        # Diagnostic: bypass the fused RDNA HIP mHC kernel, use the torch mHC
+        # fallback (plan marks torch mHC as validated/"works").
+        return False
     return (
         residual.shape[-2] == 4
         and residual.dtype in (torch.float16, torch.bfloat16)
         and _rdna_mhc_available()
+    )
+
+
+def _force_torch_mhc_component(component: str) -> bool:
+    """Diagnostic split: replace only native mHC pre or post with Torch."""
+    return (
+        __import__("os").environ.get(f"VLLM_DSV4_FORCE_TORCH_MHC_{component}", "0")
+        == "1"
     )
 
 
@@ -221,7 +242,7 @@ class MHCPreOp(CustomOp):
                 norm_weight,
                 norm_eps,
             )
-        elif _use_rdna_mhc(residual):
+        elif _use_rdna_mhc(residual) and not _force_torch_mhc_component("PRE"):
             from vllm.models.deepseek_v4.amd.rdna import ops as rdna_ops
 
             post_mix, comb_mix, layer_input = rdna_ops.mhc_pre(
@@ -645,7 +666,7 @@ class MHCPostOp(CustomOp):
             return torch.ops.vllm.mhc_post_tilelang(
                 x, residual, post_layer_mix, comb_res_mix
             )
-        if _use_rdna_mhc(residual):
+        if _use_rdna_mhc(residual) and not _force_torch_mhc_component("POST"):
             from vllm.models.deepseek_v4.amd.rdna import ops as rdna_ops
 
             return rdna_ops.mhc_post(x, residual, post_layer_mix, comb_res_mix)

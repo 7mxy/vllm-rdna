@@ -22,14 +22,24 @@ Everything launches on the current stream without host syncs, so the decode
 path can be captured in FULL cudagraphs.
 """
 
+import os
 from typing import cast
 
 import torch
 
+from vllm.compilation.breakable_cudagraph import eager_break_during_capture
+from vllm.distributed import (
+    get_tensor_model_parallel_rank,
+    get_tensor_model_parallel_world_size,
+    tensor_model_parallel_all_reduce,
+)
 from vllm.forward_context import get_forward_context
 from vllm.logger import init_logger
 from vllm.model_executor.kernels.linear.scaled_mm.rdna2_w8a16_fp8_block import (
     W8A16_FP8_MAX_TOKENS,
+    _bf16_reference_mm,
+    _dynamic_fp8_qdq,
+    w8a16_fp8_bf16_fp32_mm,
     w8a16_fp8_mm,
 )
 from vllm.models.deepseek_v4.amd.rdna import ops as rdna_ops
@@ -51,9 +61,270 @@ from vllm.v1.worker.workspace import current_workspace_manager
 
 logger = init_logger(__name__)
 
+_CANONICAL_PREFILL_INDICES = (
+    os.environ.get("VLLM_DSV4_CANONICAL_PREFILL_INDICES", "0") == "1"
+)
+
+
+def _canonicalize_sparse_indices(indices, lengths, num_rows):
+    """Keep the selected multiset, canonicalize valid traversal, ignore padding."""
+    if indices.ndim != 2 or indices.dtype not in (torch.int32, torch.int64):
+        raise ValueError("Expected 2D signed integer indices")
+    if (
+        lengths.numel() != indices.shape[0]
+        or not 0 < num_rows < torch.iinfo(indices.dtype).max
+    ):
+        raise ValueError("Invalid row lengths or bounds")
+    width = indices.shape[1]
+    columns = torch.arange(width, device=indices.device).unsqueeze(0)
+    active = columns < lengths.clamp(min=0, max=width).reshape(-1, 1)
+    valid = active & (indices >= 0) & (indices < num_rows)
+    sentinel = torch.iinfo(indices.dtype).max
+    ordered = torch.sort(torch.where(valid, indices, sentinel), dim=-1).values
+    return torch.where(ordered == sentinel, -1, ordered)
+
+
+_BF16_REFERENCE_INPUT_PROJ = (
+    os.environ.get("VLLM_DSV4_BF16_REFERENCE_INPUT_PROJ", "0") == "1"
+)
+_WO_A_BF16_FAST = os.environ.get("VLLM_DSV4_WO_A_BF16_FAST", "0") == "1"
+_WO_B_FP32_REDUCE = os.environ.get("VLLM_DSV4_WO_B_FP32_REDUCE", "0") == "1"
+_WO_B_FP64_REDUCE = os.environ.get("VLLM_DSV4_WO_B_FP64_REDUCE", "0") == "1"
+_WO_B_EAGER_REDUCE = os.environ.get("VLLM_DSV4_WO_B_EAGER_REDUCE", "0") == "1"
+_WO_B_DETERMINISTIC_GATHER = (
+    os.environ.get("VLLM_DSV4_WO_B_DETERMINISTIC_GATHER", "0") == "1"
+)
+# Speedup A/B (default "rankstack" = byte-identical to the validated path).
+# The shipping rank-stacked reduce all-reduces a [tp, T, H] plane stack to
+# emulate all-gather for fixed-order summation -> 4x the payload of a plain
+# [T, H] all-reduce. "plain_fp32" drops the stacking (4x less comm, RCCL-order
+# sum; the only change is summation order, which the concurrency qualification
+# showed produces benign near-tie nondeterminism). "plain_bf16" also halves the
+# element width (8x less comm than rankstack) at some reduction precision cost.
+_WO_B_REDUCE_MODE = os.environ.get("VLLM_DSV4_WO_B_REDUCE_MODE", "rankstack")
+
+# Diagnostic-only: log once per worker process the effective WO_B flags and
+# graph-mode settings, so a run can prove which path the workers selected.
+
 
 class DeepseekV4RDNAAttention(DeepseekV4ROCMAiterMLAAttention):
     """DeepSeek-V4 sparse MLA attention for RDNA (fp16 activations)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.register_buffer("_wo_b_rank_mask", None, persistent=False)
+        if _WO_B_FP32_REDUCE or _WO_B_FP64_REDUCE or _WO_B_DETERMINISTIC_GATHER:
+            # Preserve each rank's split-K FP32 result through the TP sum and
+            # round to BF16 only after the complete row-parallel projection.
+            # Casting local partials first makes the BF16 result depend on the
+            # RCCL reduction order and compounds through long-context KV.
+            self.wo_b._dsv4_reference_fp32_output = True
+
+    @staticmethod
+    def _bf16_reference_linear(
+        layer: torch.nn.Module,
+        hidden_states: torch.Tensor,
+        out_dtype: torch.dtype = torch.bfloat16,
+    ) -> torch.Tensor | None:
+        weight = getattr(layer, "weight", None)
+        scales = getattr(layer, "_rdna2_w8a16_scales", None)
+        if scales is None:
+            scales = getattr(layer, "weight_scale_inv", None)
+        if scales is None:
+            scales = getattr(layer, "weight_scale", None)
+        if weight is None or scales is None:
+            return None
+
+        block_size = getattr(layer, "weight_block_size", None)
+        if block_size is None:
+            k = weight.shape[1]
+            return _bf16_reference_mm(
+                hidden_states,
+                weight.t(),
+                scales,
+                k // scales.shape[0],
+            )
+
+        block_n, block_k = map(int, block_size)
+        n, k = weight.shape
+        scale_values = (
+            scales.view(torch.float8_e8m0fnu).float()
+            if scales.dtype == torch.uint8
+            else scales.float()
+        )
+        if scale_values.shape == (k // block_k, n // block_n):
+            scale_values = scale_values.t()
+        if scale_values.shape != (n // block_n, k // block_k):
+            raise RuntimeError(
+                "unexpected block-scale shape: "
+                f"weight={tuple(weight.shape)}, "
+                f"scale={tuple(scale_values.shape)}, "
+                f"block={tuple(block_size)}"
+            )
+        expanded_scales = scale_values.repeat_interleave(
+            block_n, dim=0
+        ).repeat_interleave(block_k, dim=1)
+        dequant_weight = weight.float() * expanded_scales
+        input_2d = hidden_states.reshape(-1, k)
+        quantized_input = _dynamic_fp8_qdq(input_2d).float()
+        result = torch.mm(quantized_input, dequant_weight.t()).to(out_dtype)
+        return result.view(*hidden_states.shape[:-1], n)
+
+    def _fused_wqa_wkv_gemm(self, hidden_states: torch.Tensor) -> torch.Tensor:
+        if _BF16_REFERENCE_INPUT_PROJ and hidden_states.dtype == torch.bfloat16:
+            result = self._bf16_reference_linear(self.fused_wqa_wkv, hidden_states)
+        else:
+            result = None
+        if result is not None:
+            return result
+        result = super()._fused_wqa_wkv_gemm(hidden_states)
+        return result
+
+    def _wq_b_proj(
+        self, qr: torch.Tensor, qr_scale: torch.Tensor | None = None
+    ) -> torch.Tensor:
+        if (
+            _BF16_REFERENCE_INPUT_PROJ
+            and qr.dtype == torch.bfloat16
+            and qr_scale is None
+        ):
+            result = self._bf16_reference_linear(self.wq_b, qr)
+            if result is not None:
+                return result
+        return super()._wq_b_proj(qr, qr_scale)
+
+    @eager_break_during_capture
+    def _wo_b_fp64_reduce_eager(
+        self, output_parallel: torch.Tensor, output: torch.Tensor
+    ) -> None:
+        """Reduce FP32 TP partials outside graph replay and cast once.
+
+        PYNCCL collectives capture successfully on gfx1030 but the replayed
+        long-context path is not reliable on this four-V620 PCIe host.  The
+        caller-owned output is required by ``BreakableCUDAGraphCapture`` so
+        subsequent graph segments keep a stable tensor address.
+        """
+        if getattr(self.wo_b, "tp_size", 1) > 1:
+            reduced = tensor_model_parallel_all_reduce(
+                output_parallel.to(torch.float64)
+            )
+        else:
+            reduced = output_parallel
+        output.copy_(reduced)
+
+    def _get_wo_b_rank_mask(self, output_parallel: torch.Tensor) -> torch.Tensor:
+        tp_size = get_tensor_model_parallel_world_size()
+        tp_rank = get_tensor_model_parallel_rank()
+        rank_mask = self._wo_b_rank_mask
+        if (
+            rank_mask is None
+            or rank_mask.dtype != output_parallel.dtype
+            or rank_mask.device != output_parallel.device
+        ):
+            rank_mask = torch.zeros(
+                (tp_size, 1, 1),
+                dtype=output_parallel.dtype,
+                device=output_parallel.device,
+            )
+            rank_mask[tp_rank] = 1
+            self._wo_b_rank_mask = rank_mask
+        return rank_mask
+
+    @eager_break_during_capture
+    def _wo_b_rankstack_reduce_eager(
+        self,
+        output_parallel: torch.Tensor,
+        rank_mask: torch.Tensor,
+        output: torch.Tensor,
+    ) -> None:
+        """Run the exact rank-ordered TP reduction outside graph replay."""
+        tp_size = get_tensor_model_parallel_world_size()
+        if tp_size > 1 and _WO_B_REDUCE_MODE != "rankstack":
+            # Speedup path: plain all-reduce, 4x smaller payload than the
+            # rank-stacked emulated all-gather. Same math, RCCL-order summation.
+            src = output_parallel
+            if _WO_B_REDUCE_MODE == "plain_bf16":
+                src = output_parallel.to(torch.bfloat16)
+            output.copy_(tensor_model_parallel_all_reduce(src))
+            return
+        gathered = output_parallel.unsqueeze(0) * rank_mask
+        gathered = tensor_model_parallel_all_reduce(gathered)
+        reduced = gathered[0]
+        for rank in range(1, tp_size):
+            reduced = reduced + gathered[rank]
+        output.copy_(reduced)
+
+    def _wo_b_proj(self, z: torch.Tensor) -> torch.Tensor:
+        if _BF16_REFERENCE_INPUT_PROJ and z.dtype == torch.bfloat16:
+            # Keep row-parallel partials and their TP reduction in FP32.  A
+            # BF16 cast on every rank before the reduction does not reproduce
+            # the checkpoint's full projection (which casts only once after
+            # the complete dot product), and its per-layer error compounds
+            # through mHC.
+            result = self._bf16_reference_linear(self.wo_b, z, out_dtype=torch.float32)
+            if result is not None:
+                if getattr(self.wo_b, "tp_size", 1) > 1:
+                    result = tensor_model_parallel_all_reduce(result)
+                return result.to(z.dtype)
+        if _WO_B_FP64_REDUCE or _WO_B_DETERMINISTIC_GATHER:
+            output_parallel = self.wo_b.quant_method.apply(self.wo_b, z, None)
+            if _WO_B_DETERMINISTIC_GATHER and _WO_B_EAGER_REDUCE:
+                projected = torch.empty_like(output_parallel, dtype=z.dtype)
+                self._wo_b_rankstack_reduce_eager(
+                    output_parallel,
+                    self._get_wo_b_rank_mask(output_parallel),
+                    projected,
+                )
+                return projected
+            if _WO_B_FP64_REDUCE and _WO_B_EAGER_REDUCE:
+                projected = torch.empty_like(output_parallel, dtype=z.dtype)
+                self._wo_b_fp64_reduce_eager(output_parallel, projected)
+                return projected
+            if getattr(self.wo_b, "tp_size", 1) > 1:
+                if _WO_B_FP64_REDUCE:
+                    # FP32 TP partials are exactly representable in FP64. For
+                    # the four-way reduction used here, FP64 avoids the
+                    # reduction-tree-dependent FP32 rounding that can cross a
+                    # final BF16 boundary, without the 4x payload of the
+                    # rank-stacked deterministic-gather workaround.
+                    projected = tensor_model_parallel_all_reduce(
+                        output_parallel.to(torch.float64)
+                    )
+                elif _WO_B_DETERMINISTIC_GATHER:
+                    tp_size = get_tensor_model_parallel_world_size()
+                    # RCCL all-gather is corrupt on this four-V620 PCIe host,
+                    # for both tensor and list APIs. Put each source rank in
+                    # its own otherwise-zero plane and use the already-proven
+                    # all-reduce instead. Build the planes functionally rather
+                    # than mutating a view of torch.zeros: the explicit data
+                    # dependency is required for reliable CUDA-graph replay.
+                    rank_mask = self._get_wo_b_rank_mask(output_parallel)
+                    gathered = output_parallel.unsqueeze(0) * rank_mask
+                    # Every reduced element has one non-zero contributor, so
+                    # RCCL's reduction tree cannot change its value. The final
+                    # TP sum below has an explicit rank order and therefore a
+                    # stable BF16 rounding boundary.
+                    gathered = tensor_model_parallel_all_reduce(gathered)
+                    projected = gathered[0]
+                    for rank in range(1, tp_size):
+                        projected = projected + gathered[rank]
+                else:
+                    projected = tensor_model_parallel_all_reduce(output_parallel)
+            else:
+                projected = output_parallel
+        else:
+            projected = self.wo_b(z)
+        return (
+            projected.to(z.dtype)
+            if (_WO_B_FP32_REDUCE or _WO_B_FP64_REDUCE or _WO_B_DETERMINISTIC_GATHER)
+            else projected
+        )
+
+    def _split_qkv_and_norm(
+        self, qr_kv: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor | None, torch.Tensor]:
+        qr, qr_scale, kv = super()._split_qkv_and_norm(qr_kv)
+        return qr, qr_scale, kv
 
     # ── KV insert ──────────────────────────────────────────────────────────
     def _fused_qnorm_rope_kv_insert(self, q, kv, positions, attn_metadata):
@@ -63,13 +334,20 @@ class DeepseekV4RDNAAttention(DeepseekV4ROCMAiterMLAAttention):
             or swa_kv_cache.dtype != torch.uint8
             or not rdna_ops.has_qnorm_rope_kv_insert()
         ):
-            return super()._fused_qnorm_rope_kv_insert(q, kv, positions, attn_metadata)
+            result = super()._fused_qnorm_rope_kv_insert(
+                q, kv, positions, attn_metadata
+            )
+            return result
         swa_metadata = cast(
             DeepseekV4ROCMAiterSparseSWAMetadata | None,
             attn_metadata.get(self.swa_cache_layer.prefix),
         )
         assert swa_metadata is not None
-        return rdna_ops.qnorm_rope_kv_insert(
+        apply_q_norm = True
+        if _BF16_REFERENCE_INPUT_PROJ and q.dtype == torch.bfloat16:
+            q = q * torch.rsqrt(q.square().mean(-1, keepdim=True) + self.eps)
+            apply_q_norm = False
+        result = rdna_ops.qnorm_rope_kv_insert(
             q.contiguous(),
             kv.contiguous(),
             swa_kv_cache.view(swa_kv_cache.shape[0], -1),
@@ -79,7 +357,9 @@ class DeepseekV4RDNAAttention(DeepseekV4ROCMAiterMLAAttention):
             self.padded_heads,
             self.eps,
             swa_metadata.block_size,
+            apply_q_norm=apply_q_norm,
         )
+        return result
 
     # ── Output projection ──────────────────────────────────────────────────
     def _o_proj(self, o: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
@@ -88,13 +368,21 @@ class DeepseekV4RDNAAttention(DeepseekV4ROCMAiterMLAAttention):
         num_tokens = o.shape[0]
         groups = self.n_local_groups
         o_ref = o.reshape(num_tokens, groups, -1)
-        wo_a = self._wo_a_w8a16()
+        # The checkpoint reference dequantizes wo_a to BF16 once and applies
+        # it directly.  Keep that exact path available for the correctness
+        # oracle instead of activation-Q/DQ through the W8A16 fast kernel.
+        wo_a = (
+            None
+            if _BF16_REFERENCE_INPUT_PROJ and o.dtype == torch.bfloat16
+            else self._wo_a_w8a16()
+        )
         if wo_a is None:
             w = _get_cached_wo_a_bf16(
                 self.wo_a, groups, self.o_lora_rank, o_ref.shape[-1], dtype=o.dtype
             )
             z = torch.einsum("tgd,grd->tgr", o_ref, w)
-            return self.wo_b(z.flatten(1))
+            projected = self._wo_b_proj(z.flatten(1))
+            return projected
         # fp8 wo_a straight from the checkpoint on the RDNA W8A16 kernel, one
         # GEMM per local group: no dequantized fp16 copy (~0.7 GB at TP=4).
         weights, scales, group_size = wo_a
@@ -106,10 +394,22 @@ class DeepseekV4RDNAAttention(DeepseekV4ROCMAiterMLAAttention):
             groups, num_tokens, self.o_lora_rank, dtype=o.dtype, device=o.device
         )
         for g in range(groups):
-            w8a16_fp8_mm(
-                o_g[g], weights[g], scales[g], group_size, out=z[g], out_zeroed=small
-            )
-        return self.wo_b(z.transpose(0, 1).reshape(num_tokens, -1))
+            if _WO_A_BF16_FAST and o_g[g].dtype == torch.bfloat16:
+                w8a16_fp8_bf16_fp32_mm(
+                    o_g[g], weights[g], scales[g], group_size, out=z[g]
+                )
+            else:
+                w8a16_fp8_mm(
+                    o_g[g],
+                    weights[g],
+                    scales[g],
+                    group_size,
+                    out=z[g],
+                    out_zeroed=small,
+                )
+        z = z.transpose(0, 1)
+        projected = self._wo_b_proj(z.reshape(num_tokens, -1))
+        return projected
 
     def _wo_a_w8a16(
         self,
@@ -145,8 +445,13 @@ class DeepseekV4RDNAAttention(DeepseekV4ROCMAiterMLAAttention):
             w = weight.reshape(groups, rank, hidden)
             s = scale.float().reshape(groups, rank // rows_per_block, -1)
             weights = [w[g].t().contiguous().view(torch.uint8) for g in range(groups)]
+            scale_dtype = torch.float32 if _WO_A_BF16_FAST else torch.float16
             scales = [
-                s[g].t().repeat_interleave(rows_per_block, dim=1).half().contiguous()
+                s[g]
+                .t()
+                .repeat_interleave(rows_per_block, dim=1)
+                .to(scale_dtype)
+                .contiguous()
                 for g in range(groups)
             ]
             result = (weights, scales, k_block)
@@ -240,9 +545,18 @@ class DeepseekV4RDNAAttention(DeepseekV4ROCMAiterMLAAttention):
             if self.compress_ratio == 4:
                 assert self.topk_indices_buffer is not None
                 assert swa_metadata.is_valid_token is not None
+                decode_indices = self.topk_indices_buffer[:num_decode_tokens]
+                if os.environ.get("VLLM_DSV4_CANONICAL_DECODE_INDICES", "0") == "1":
+                    # Keep valid logical IDs before negative CSR padding. Never
+                    # mutate the producer's shared index buffer or sort slots.
+                    sort_keys = decode_indices.bitwise_xor(
+                        torch.iinfo(decode_indices.dtype).min
+                    )
+                    order = torch.argsort(sort_keys, dim=-1)
+                    decode_indices = decode_indices.gather(-1, order)
                 topk_ragged_indices, topk_ragged_indptr, _ = (
                     compute_global_topk_ragged_indices_and_indptr(
-                        self.topk_indices_buffer[:num_decode_tokens],
+                        decode_indices,
                         swa_metadata.token_to_req_indices,
                         attn_metadata.block_table[: swa_metadata.num_decodes],
                         attn_metadata.block_size // self.compress_ratio,
@@ -383,6 +697,10 @@ class DeepseekV4RDNAAttention(DeepseekV4ROCMAiterMLAAttention):
                     else None
                 ),
             )
+            if _CANONICAL_PREFILL_INDICES and self.compress_ratio == 4:
+                combined_indices = _canonicalize_sparse_indices(
+                    combined_indices, combined_lens, kv_rows.shape[0]
+                )
             ragged_indices, ragged_indptr = build_ragged_indices_from_dense(
                 combined_indices, combined_lens, num_rows=kv_rows.shape[0]
             )

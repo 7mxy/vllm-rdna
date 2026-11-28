@@ -11,14 +11,17 @@
 //   * csrc/rocm/mxfp4_dot2_dense.cu
 //   * csrc/rocm/mxfp4_dot2_moe.cu
 //
-// Activation dtype is fp16; scale dtype is uint8 (UE8M0 power-of-two).
-// E2M1 has no zero point — the FP4 element already encodes signed magnitude.
+// The V_DOT2 helpers consume fp16 activations.  The MoE kernel also provides
+// a separate BF16-input/FP32-output correctness path.  Scale dtype is uint8
+// (UE8M0 power-of-two).  E2M1 has no zero point — the FP4 element already
+// encodes signed magnitude.
 
 #ifndef _MXFP4_DOT2_RDNA2_CUH
 #define _MXFP4_DOT2_RDNA2_CUH
 
 #include <cstdint>
 
+#include <hip/hip_bfloat16.h>
 #include <hip/hip_fp16.h>
 
 namespace vllm {
@@ -223,6 +226,11 @@ __forceinline__ __device__ T tzero();
 template <>
 __forceinline__ __device__ half tzero<half>() {
   return __float2half_rn(0.0f);
+}
+
+template <>
+__forceinline__ __device__ __hip_bfloat16 tzero<__hip_bfloat16>() {
+  return __float2bfloat16(0.0f);
 }
 
 }  // namespace mxfp4_dot2

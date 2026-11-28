@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
+import os
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar, Self
 
 import torch
 
+from vllm import _custom_ops as ops
 from vllm.model_executor.layers.quantization.input_quant_fp8 import QuantFP8
 from vllm.model_executor.layers.quantization.utils.fp8_utils import (
     process_fp8_weight_block_strategy,
@@ -18,6 +20,27 @@ from ..base import (
     MMLinearKernel,
 )
 from .ScaledMMLinearKernel import FP8ScaledMMLinearLayerConfig
+
+_BF16_REFERENCE = os.environ.get("VLLM_DSV4_GENERIC_DENSE_BF16_REFERENCE", "0") == "1"
+_SHARED_BF16_FAST = os.environ.get("VLLM_DSV4_SHARED_EXPERT_BF16_FAST", "0") == "1"
+_GENERIC_BF16_FAST = os.environ.get("VLLM_DSV4_GENERIC_DENSE_BF16_FAST", "0") == "1"
+
+
+def _use_bf16_fast_path(layer: torch.nn.Module) -> bool:
+    return _GENERIC_BF16_FAST or (
+        _SHARED_BF16_FAST and getattr(layer, "_dsv4_bf16_reference", False)
+    )
+
+
+def _dynamic_fp8_qdq(x: torch.Tensor, block_size: int) -> torch.Tensor:
+    n = x.shape[-1]
+    blocks = x.float().reshape(-1, n // block_size, block_size)
+    amax = blocks.abs().amax(dim=-1).clamp_min(1e-4)
+    scale = torch.exp2(torch.ceil(torch.log2(amax / 448.0)))
+    scale = scale.to(torch.float8_e8m0fnu).float()
+    quantized = (blocks / scale.unsqueeze(-1)).clamp(-448.0, 448.0)
+    quantized = quantized.to(torch.float8_e4m3fn)
+    return (quantized.float() * scale.unsqueeze(-1)).reshape_as(x)
 
 
 @dataclass
@@ -97,6 +120,39 @@ class Fp8BlockScaledMMLinearKernel(
         replace_parameter(layer, params.WEIGHT, new_weight.data)
         replace_parameter(layer, params.block_scale_attr, new_weight_scale.data)
 
+        if _use_bf16_fast_path(layer) and not getattr(layer, "is_bmm", False):
+            # Keep the logical [N, K] shape expected by LinearBase while
+            # replacing its storage with a K-major allocation.  weight.t()
+            # is then the contiguous [K, N] byte matrix consumed by the RDNA2
+            # kernel without retaining a second copy of the large weight.
+            params = self._get_layer_params(layer)
+            weight = params.weight
+            n, k = weight.shape
+            block_n = int(self.weight_group_shape.row)
+            block_k = int(self.weight_group_shape.col)
+            scale_values = params.block_scale
+            if scale_values.shape != (n // block_n, k // block_k):
+                raise RuntimeError(
+                    "unexpected BF16 fast-path block-scale shape: "
+                    f"weight={tuple(weight.shape)}, "
+                    f"scale={tuple(scale_values.shape)}, "
+                    f"block=({block_n}, {block_k})"
+                )
+            weight_kn = weight.t().contiguous()
+            replace_parameter(layer, params.WEIGHT, weight_kn.t())
+            scale_values = (
+                scale_values.view(torch.float8_e8m0fnu)
+                if scale_values.dtype == torch.uint8
+                else scale_values
+            )
+            layer._dsv4_bf16_fast_scales_kn = (
+                scale_values.t()
+                .repeat_interleave(block_n, dim=1)
+                .to(torch.float32)
+                .contiguous()
+            )
+            layer._dsv4_bf16_fast_group_size = block_k
+
     def apply_weights(
         self,
         layer: torch.nn.Module,
@@ -114,6 +170,80 @@ class Fp8BlockScaledMMLinearKernel(
         # View input as 2D matrix for fp8 methods
         input_2d = x.view(-1, x.shape[-1])
         output_shape = [*x.shape[:-1], weight.shape[0]]
+
+        if (
+            _use_bf16_fast_path(layer)
+            and input_2d.dtype == torch.bfloat16
+            and hasattr(layer, "_dsv4_bf16_fast_scales_kn")
+        ):
+            weight_kn = weight.t()
+            if not weight_kn.is_contiguous():
+                raise RuntimeError("BF16 fast-path K-major weight is not contiguous")
+            quantized_input = _dynamic_fp8_qdq(
+                input_2d,
+                int(layer._dsv4_bf16_fast_group_size),
+            ).to(torch.bfloat16)
+            # Every K tile writes a disjoint FP32 slice.  Reducing the slices
+            # in a fixed order avoids the live model's run-to-run drift from
+            # split-K atomic arrival order while retaining parallel K tiles.
+            num_k_tiles = (input_2d.shape[1] + 255) // 256
+            partials = torch.empty(
+                (num_k_tiles, input_2d.shape[0], weight.shape[0]),
+                dtype=torch.float32,
+                device=input_2d.device,
+            )
+            ops.gemm_w8a16_fp8_dense(
+                quantized_input,
+                weight_kn.view(torch.uint8),
+                layer._dsv4_bf16_fast_scales_kn,
+                partials,
+                int(layer._dsv4_bf16_fast_group_size),
+            )
+            accum = partials.sum(dim=0)
+            reference_out_dtype = (
+                torch.float32
+                if getattr(layer, "_dsv4_reference_fp32_output", False)
+                else out_dtype
+            )
+            output = accum.to(reference_out_dtype)
+            if bias is not None:
+                output = output + bias
+            return output.view(*output_shape)
+
+        if (
+            _BF16_REFERENCE or getattr(layer, "_dsv4_bf16_reference", False)
+        ) and input_2d.dtype == torch.bfloat16:
+            block_n = int(self.weight_group_shape.row)
+            block_k = int(self.weight_group_shape.col)
+            n, k = weight.shape
+            scale_values = (
+                weight_scale.view(torch.float8_e8m0fnu).float()
+                if weight_scale.dtype == torch.uint8
+                else weight_scale.float()
+            )
+            if scale_values.shape != (n // block_n, k // block_k):
+                raise RuntimeError(
+                    "unexpected block-scale shape: "
+                    f"weight={tuple(weight.shape)}, "
+                    f"scale={tuple(scale_values.shape)}, "
+                    f"block=({block_n}, {block_k})"
+                )
+            expanded_scales = scale_values.repeat_interleave(
+                block_n, dim=0
+            ).repeat_interleave(block_k, dim=1)
+            dequant_weight = weight.float() * expanded_scales
+            quantized_input = _dynamic_fp8_qdq(input_2d, block_k).float()
+            reference_out_dtype = (
+                torch.float32
+                if getattr(layer, "_dsv4_reference_fp32_output", False)
+                else out_dtype
+            )
+            output = torch.mm(quantized_input, dequant_weight.t()).to(
+                reference_out_dtype
+            )
+            if bias is not None:
+                output = output + bias
+            return output.view(*output_shape)
 
         if self.apply_input_quant:
             q_input, input_scale = self.quant_fp8(
