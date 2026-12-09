@@ -4,6 +4,7 @@ import functools
 import importlib
 import inspect
 import math
+import os
 from collections.abc import Callable
 from importlib.util import find_spec
 
@@ -45,6 +46,14 @@ else:
 logger = init_logger(__name__)
 
 FP8_DTYPE = current_platform.fp8_dtype()
+
+
+def _canonicalize_indexer_columns(indices: torch.Tensor) -> None:
+    # Keep the valid prefix consumed by attention and move padding to the end.
+    sentinel = torch.iinfo(indices.dtype).max
+    ordered = indices.masked_fill(indices < 0, sentinel).sort(dim=-1).values
+    indices.copy_(ordered.masked_fill_(ordered == sentinel, -1))
+
 
 
 @functools.cache
@@ -1609,6 +1618,20 @@ def rocm_aiter_sparse_attn_indexer(
                     "NORMAL" if _indexer_k_is_c4a_block_flat(compress_ratio) else None
                 ),
             )
+            if (_ON_GFX10X and envs.VLLM_RDNA2_MOE_DETERMINISTIC
+                    and os.getenv("DSV4_KP_V41_SHARDQ") == "1"
+                    and chunk.max_seqlen_k >= 4096 and chunk.token_end - chunk.token_start >= 16):
+                from kp_v41_shardq import prefill as shard_prefill
+                from vllm.distributed.parallel_state import get_dcp_group, get_pcp_group
+                span = slice(chunk.token_start, chunk.token_end)
+                if (get_pcp_group().world_size == 1 and get_dcp_group().world_size == 1
+                        and shard_prefill(q_fp8[span], (k_fp8, k_scale.view(torch.float32)),
+                                          weights[span], chunk.cu_seqlen_ks, chunk.cu_seqlen_ke,
+                                          None if candidate_blocks is None else candidate_blocks[span],
+                                          candidate_write, topk_indices_buffer[span, :topk_tokens],
+                                          topk_tokens, candidate_block_size, rocm_fp8_mqa_logits,
+                                          _canonicalize_indexer_columns, k_cache_prefix)):
+                    continue
             logits = rocm_fp8_mqa_logits(
                 q_fp8[chunk.token_start : chunk.token_end],
                 (k_fp8, k_scale.view(torch.float32)),
@@ -1671,6 +1694,9 @@ def rocm_aiter_sparse_attn_indexer(
                     logits.stride(1),
                     topk_tokens,
                 )
+
+            if _ON_GFX10X and envs.VLLM_RDNA2_MOE_DETERMINISTIC:
+                _canonicalize_indexer_columns(topk_indices)
 
     if has_decode:
         decode_metadata = layer_attn_metadata.decode
@@ -1779,6 +1805,9 @@ def rocm_aiter_sparse_attn_indexer(
                 logits.stride(1),
                 topk_tokens,
             )
+
+        if _ON_GFX10X and envs.VLLM_RDNA2_MOE_DETERMINISTIC:
+            _canonicalize_indexer_columns(topk_indices)
 
         if decode_metadata.requires_padding:
             # if padded, we need to unpack
@@ -2502,6 +2531,7 @@ def _sparse_attn_prefill_ragged_kernel(
     BLOCK_H: tl.constexpr,
     BLOCK_D: tl.constexpr,
     BLOCK_K: tl.constexpr,
+    DOT_K_TILE: tl.constexpr = 0,
 ):
     query_idx = tl.program_id(0)
     pid_h = tl.program_id(1)
@@ -2511,14 +2541,15 @@ def _sparse_attn_prefill_ragged_kernel(
     head_mask = head_offsets < num_heads
     dim_mask = dim_offsets < head_dim
 
-    q = tl.load(
-        q_ptr
-        + query_idx * q_stride_t
-        + head_offsets[:, None] * q_stride_h
-        + dim_offsets[None, :] * q_stride_d,
-        mask=head_mask[:, None] & dim_mask[None, :],
-        other=0.0,
-    )
+    if not DOT_K_TILE:
+        q = tl.load(
+            q_ptr
+            + query_idx * q_stride_t
+            + head_offsets[:, None] * q_stride_h
+            + dim_offsets[None, :] * q_stride_d,
+            mask=head_mask[:, None] & dim_mask[None, :],
+            other=0.0,
+        )
 
     neg_large = -3.4028234663852886e38
     m_i = tl.full((BLOCK_H,), neg_large, dtype=tl.float32)
@@ -2539,20 +2570,42 @@ def _sparse_attn_prefill_ragged_kernel(
         valid = in_range & (slot >= 0) & (slot < num_kv)
         safe_slot = tl.where(valid, slot, 0)
 
-        kv = tl.load(
-            kv_ptr
-            + _sparse_kv_row_offset(safe_slot[:, None], kv_stride_n)
-            + dim_offsets[None, :] * kv_stride_d,
-            mask=valid[:, None] & dim_mask[None, :],
-            other=0.0,
-        )
+        if not DOT_K_TILE:
+            kv = tl.load(
+                kv_ptr
+                + _sparse_kv_row_offset(safe_slot[:, None], kv_stride_n)
+                + dim_offsets[None, :] * kv_stride_d,
+                mask=valid[:, None] & dim_mask[None, :],
+                other=0.0,
+            )
 
         next_k_pos = k_start + BLOCK_K + k_offsets
         slot = tl.load(
             kv_indices_ptr + kv_start + next_k_pos, mask=next_k_pos < kv_len, other=-1
         )
 
-        scores = tl.dot(q, tl.trans(kv)) * scale
+        if DOT_K_TILE:
+            scores = tl.full((BLOCK_H, BLOCK_K), 0, tl.float32)
+            tile = tl.arange(0, DOT_K_TILE)
+            for kdim in tl.range(0, BLOCK_D, DOT_K_TILE):
+                d = kdim + tile
+                q_tile = tl.load(
+                    q_ptr + query_idx * q_stride_t + head_offsets[:, None] * q_stride_h + d[None, :] * q_stride_d,
+                    mask=head_mask[:, None] & (d[None, :] < head_dim), other=0.0)
+                k_tile = tl.load(
+                    kv_ptr + _sparse_kv_row_offset(safe_slot[:, None], kv_stride_n) + d[None, :] * kv_stride_d,
+                    mask=valid[:, None] & (d[None, :] < head_dim), other=0.0)
+                scores = tl.dot(q_tile, tl.trans(k_tile), scores)
+            scores *= scale
+            kv = tl.load(
+                kv_ptr
+                + _sparse_kv_row_offset(safe_slot[:, None], kv_stride_n)
+                + dim_offsets[None, :] * kv_stride_d,
+                mask=valid[:, None] & dim_mask[None, :],
+                other=0.0,
+            )
+        else:
+            scores = tl.dot(q, tl.trans(kv)) * scale
         scores = tl.where(head_mask[:, None] & valid[None, :], scores, neg_large)
 
         m_block = tl.max(scores, axis=1)
@@ -3894,7 +3947,10 @@ def _rocm_sparse_attn_prefill_ragged_triton(
     block_h = 16
     block_d = triton.next_power_of_2(head_dim)
     block_k = 16 if head_dim >= 256 else 32
-    num_warps = 4
+    # The full-width BF16 dot spills heavily on gfx1030. The optional
+    # narrower K loop bounds its live registers for long prefills.
+    tiled_dot = _ON_GFX10X and head_dim == 512 and os.getenv("DSV4_KP_TILED_PREFILL") == "1"
+    num_warps = 8 if tiled_dot else 4
     if out is None:
         out = torch.empty_like(q)
     else:
@@ -3928,6 +3984,7 @@ def _rocm_sparse_attn_prefill_ragged_triton(
         BLOCK_H=block_h,
         BLOCK_D=block_d,
         BLOCK_K=block_k,
+        DOT_K_TILE=16 if tiled_dot else 0,
         num_warps=num_warps,
     )
     return out

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+import os
 from dataclasses import replace
 from typing import Any
 
@@ -257,6 +258,13 @@ class DeepseekV41ModelState(DefaultModelState):
             self._replay_attn_groups: (
                 tuple[list[list[AttentionGroup]], list[list[AttentionGroup]]] | None
             ) = None
+        self._full_tail_rows = int(os.getenv("DSV4_KP_REPLAY_FULL_TAIL", "0"))
+        self._prefill_end_np = None
+        if self._full_tail_rows and self.decoder_replay_layers is not None:
+            if self.pcp_size != 1 or vllm_config.cache_config.enable_prefix_caching:
+                raise ValueError("full-tail replay needs a single prefill rank and prefix caching disabled")
+            self._prefill_end_np = np.zeros(self.max_num_reqs, dtype=np.int32)
+
         layers = self.decoder_replay_layers
         compilation_config = vllm_config.compilation_config
         self.replay_cudagraphs: DecoderReplayCudaGraphManager | None = None
@@ -284,6 +292,8 @@ class DeepseekV41ModelState(DefaultModelState):
     def add_request(self, req_index: int, new_req_data: NewRequestData) -> None:
         super().add_request(req_index, new_req_data)
         self._replay_start_np[req_index] = new_req_data.replay_start
+        if self._prefill_end_np is not None:
+            self._prefill_end_np[req_index] = len(new_req_data.prefill_token_ids)
         if self.decoder_replay_layers is not None:
             params = new_req_data.sampling_params
             self._keeps_rows_np[req_index] = (
@@ -520,6 +530,14 @@ class DeepseekV41ModelState(DefaultModelState):
         query_lens = np.diff(input_batch.query_start_loc_np[: num_reqs + 1])
         seq_lens = input_batch.seq_lens_cpu_upper_bound[:num_reqs].numpy()
         keeps_rows = self._keeps_rows_np[idx_mapping_np]
+        if self._prefill_end_np is not None and capture_desc is None:
+            # Run every row of every chunk touching the dependency window.
+            # 20 sliding layers of width 128 extend the required tail to
+            # 128 + 20*127 rows. Earlier chunks still write all shared KV.
+            tail_start = self._prefill_end_np[idx_mapping_np] - self._full_tail_rows
+            keeps_rows = keeps_rows | (
+                input_batch.is_prefilling_np[:num_reqs] & (seq_lens > tail_start)
+            )
         pcp = input_batch.pcp
         kv_start: np.ndarray | None = None
         num_padded: int | None = None
