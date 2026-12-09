@@ -1,0 +1,147 @@
+"""DeepSeek V4.1 runtime hooks for vLLM (RDNA2 / gfx1030).
+
+Put this directory on PYTHONPATH (before the vLLM tree). It installs post-import hooks, so nothing imports vLLM early.
+Every hook is switched on by its own DSV4_KP_* environment variable; see ../serve/serve_v41.sh for the production set.
+"""
+import os, sys
+_ROOT = os.environ.get('KP_V41_ROOT', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import importlib.abc, os, sys
+import faulthandler as _fh, signal as _sig
+try:
+    _fh.register(_sig.SIGUSR1, all_threads=True)
+except Exception:
+    pass
+sys.path.insert(0, os.path.join(_ROOT, 'runtime'))
+sys.path.insert(0, os.path.join(_ROOT, 'kernels', 'a2a'))
+if os.environ.get('DSV4_KP_HOSTPROF') == '1':
+    try:
+        __import__('kp_v41_hostprof').install()
+    except Exception as _e:
+        sys.stderr.write('[kp-v41-hostprof] install failed %r\n' % (_e,))
+_HOOKS = {}
+if os.environ.get('DSV4_KP_AG') == 'a2a' or os.environ.get('DSV4_KP_V41_GRED') == '1':
+    def _ps_hook(m):
+        if os.environ.get('DSV4_KP_AG') == 'a2a':
+            __import__('kp_v41_gather').install()
+        if os.environ.get('DSV4_KP_V41_GRED') == '1':
+            __import__('kp_v41_reduce').install()
+    _HOOKS['vllm.distributed.parallel_state'] = _ps_hook
+if os.environ.get('DSV4_KP_ENGRAM_PC') == '1':
+    _HOOKS['vllm.models.deepseek_v41.common.engram' if os.environ.get('DSV4_KP_VLLM034') == '1' else 'vllm.models.deepseek_v41.nvidia.engram'] = (lambda m: __import__('kp_v41_engram_iq4').install()) if os.environ.get('DSV4_KP_ENGRAM_IQ4') else (lambda m: __import__('kp_v41_engram_pc').install())
+if os.environ.get('DSV4_KP_V41_RDNA_DECODE') == '1':
+    def _rocm41_hook(m):
+        __import__('kp_v41_rdna_decode').patch(m)
+        if os.environ.get('DSV4_KP_NOSYNC', '1') == '1':
+            __import__('kp_v41_rocm_nosync').patch(m)
+        if os.environ.get('DSV4_KP_COMPMM') == '1':
+            __import__('kp_v41_compmm').install_rocm(m)
+    _HOOKS['vllm.models.deepseek_v41.amd.rocm'] = _rocm41_hook
+if os.environ.get('DSV4_KP_HOTCOLD') == '1' or os.environ.get('DSV4_KP_MOE_HIST'):
+    _HOOKS['vllm.model_executor.layers.fused_moe.experts.rdna2_mxfp4_moe'] = lambda m: __import__('kp_v41_hotcold').install()
+if os.environ.get('DSV4_KP_KEEP_HOST', '1') == '1':
+    _HOOKS['vllm.model_executor.layers.quantization.mxfp4'] = lambda m: __import__('kp_v41_hotcold').install_convert_keep_host()
+if os.environ.get('DSV4_KP_PINPOOL') == '1':
+    _HOOKS['vllm.model_executor.offloader.uva'] = lambda m: __import__('kp_v41_pinpool').install()
+if os.environ.get('DSV4_KP_GEMV') == '1':
+    _HOOKS['vllm.model_executor.layers.linear'] = lambda m: __import__('kp_v41_gemv').install()
+if os.environ.get('DSV4_KP_TOPK_FALLBACK') == '1':
+    _HOOKS['vllm.model_executor.kernels.attention.dsa.candidate_blocks'] = lambda m: __import__('kp_v41_topk_fallback').install()
+if os.environ.get('DSV4_KP_IQ') == '1':
+    _HOOKS['vllm.model_executor.model_loader.weight_utils'] = lambda m: __import__('kp_v41_iq').install_iterator_filter()
+    _HOOKS['vllm.model_executor.layers.quantization.mxfp4'] = lambda m: __import__('kp_v41_iq').install_method()
+    _HOOKS['vllm.model_executor.layers.fused_moe.experts.rdna2_mxfp4_moe'] = lambda m: __import__('kp_v41_iq').install_apply()
+if os.environ.get('DSV4_KP_IDXCAP') or os.environ.get('DSV4_KP_IDXFIX') == '1':
+    def _rams_hook(m):
+        if os.environ.get('DSV4_KP_IDXFIX') == '1':
+            __import__('kp_v41_idxfix').install(m)
+        if os.environ.get('DSV4_KP_IDXCAP'):
+            __import__('kp_v41_idxcap').install(m)
+    _HOOKS['vllm.v1.attention.ops.rocm_aiter_mla_sparse'] = _rams_hook
+if os.environ.get('DSV4_KP_COMPMM') == '1':
+    _HOOKS['vllm.models.deepseek_v41.attention'] = lambda m: __import__('kp_v41_compmm').install_attention(m)
+    if os.environ.get('DSV4_KP_VLLM034') == '1':
+        _HOOKS['vllm.models.deepseek_v4.compressor'] = lambda m: __import__('kp_v41_compmm').install_compressor(m)
+if os.environ.get('DSV4_KP_GEMV_GATE') == '1':
+    _HOOKS['vllm.model_executor.layers.fused_moe.router.gate_linear'] = lambda m: __import__('kp_v41_gemv').install_gate(m)
+if os.environ.get('DSV4_KP_PREFILL_CHUNK_REQS'):
+    # prefill gather workspace = PREFILL_CHUNK_SIZE x (max_model_len/ratio + window + MNBT) x 512 bf16, reserved at max length;
+    # fewer requests per prefill chunk shrinks it (more KV pool at long max_model_len).
+    def _pcs_hook(m, _prev=_HOOKS.get('vllm.models.deepseek_v41.attention')):
+        if _prev:
+            _prev(m)
+        n = int(os.environ['DSV4_KP_PREFILL_CHUNK_REQS'])
+        for _name in dir(m):
+            _c = getattr(m, _name)
+            if isinstance(_c, type) and 'PREFILL_CHUNK_SIZE' in vars(_c):
+                _c.PREFILL_CHUNK_SIZE = n
+                sys.stderr.write('[kp-v41] %s.PREFILL_CHUNK_SIZE -> %d\n' % (_name, n))
+    _HOOKS['vllm.models.deepseek_v41.attention'] = _pcs_hook
+if os.environ.get('DSV4_KP_REPLAY_WINDOW'):
+    _HOOKS['vllm.models.deepseek_v41.decoder_replay_layers'] = lambda m: __import__('kp_v41_replay').install(m)
+if int(os.environ.get('DSV4_KP_IQ_LRU', '0') or 0) > 0:
+    _prev_lru = _HOOKS.get('vllm.v1.worker.gpu.model_runner')
+    _HOOKS['vllm.v1.worker.gpu.model_runner'] = lambda m: (_prev_lru(m) if _prev_lru else None, __import__('kp_v41_iqcache').install(m))
+if os.environ.get('DSV4_KP_MODTIME') == '1':
+    _prev_mt = _HOOKS.get('vllm.models.deepseek_v41.amd.model')
+    _HOOKS['vllm.models.deepseek_v41.amd.model'] = lambda m: (_prev_mt(m) if _prev_mt else None, __import__('kp_v41_modtime').install(m))
+if os.environ.get('DSV4_KP_LAYERDUMP'):
+    _prev_amd = _HOOKS.get('vllm.models.deepseek_v41.amd.model')
+    _HOOKS['vllm.models.deepseek_v41.amd.model'] = lambda m: (_prev_amd(m) if _prev_amd else None, __import__('kp_v41_layerdump').install(m))
+if os.environ.get('DSV4_KP_DSPARK_DUMP'):
+    _prev_dd = _HOOKS.get('vllm.models.deepseek_v41.amd.model')
+    _HOOKS['vllm.models.deepseek_v41.amd.model'] = lambda m: (_prev_dd(m) if _prev_dd else None, __import__('kp_v41_dspark_dump').install(m))
+if os.environ.get('DSV4_KP_DSPARK_PROBE'):
+    _prev_dp = _HOOKS.get('vllm.models.deepseek_v41.amd.dspark')
+    _HOOKS['vllm.models.deepseek_v41.amd.dspark'] = lambda m: (_prev_dp(m) if _prev_dp else None, __import__('kp_v41_dspark_probe').install(m))
+if os.environ.get('DSV4_KP_DSPARK_FT'):
+    _prev_ft = _HOOKS.get('vllm.models.deepseek_v41.amd.dspark')
+    _HOOKS['vllm.models.deepseek_v41.amd.dspark'] = lambda m: (_prev_ft(m) if _prev_ft else None, __import__('kp_v41_dspark_ft').install(m))
+if os.environ.get('DSV4_KP_MOE_INTROSPECT') == '1':
+    _prev_mi = _HOOKS.get('vllm.model_executor.layers.fused_moe.runner.moe_runner')
+    _HOOKS['vllm.model_executor.layers.fused_moe.runner.moe_runner'] = lambda m: (_prev_mi(m) if _prev_mi else None, __import__('kp_v41_moe_introspect').install(m))
+if os.environ.get('DSV4_KP_LOGPROB_TRITON') == '1':
+    def _lp_hook(m):
+        m._ON_RDNA2 = False
+        sys.stderr.write('[kp-v41] sample.logprob: RDNA2 HIP logprob kernels disabled (Triton path)\n'); sys.stderr.flush()
+    _HOOKS['vllm.v1.worker.gpu.sample.logprob'] = _lp_hook
+if int(os.environ.get('DSV4_KP_SLICE_ROWS', '0') or 0) > 0:
+    # superchunk prefill: dense ops on prod-sized row slices (kp_v41_slice); chained after gemv's hooks so slicing is outermost
+    def _chain(name, fn):
+        prev = _HOOKS.get(name)
+        _HOOKS[name] = lambda m, _p=prev, _f=fn: (_p(m) if _p else None, _f(m))
+    _chain('vllm.model_executor.layers.linear', lambda m: __import__('kp_v41_slice').install_linear())
+    _chain('vllm.model_executor.layers.fused_moe.router.gate_linear', lambda m: __import__('kp_v41_slice').install_gate(m))
+    _chain('vllm.model_executor.layers.mhc', lambda m: __import__('kp_v41_slice').install_mhc(m))
+if os.environ.get('DSV4_KP_POSDUMP'):
+    _prev_pd = _HOOKS.get('vllm.models.deepseek_v41.amd.model')
+    _HOOKS['vllm.models.deepseek_v41.amd.model'] = lambda m: (_prev_pd(m) if _prev_pd else None, __import__('kp_v41_posdump').install(m))
+
+if os.environ.get('DSV41_C1_TOPK_REPLAY') == '1' and 'vllm.models.deepseek_v41.amd.rocm' in _HOOKS:
+    _base_rocm_hook = _HOOKS['vllm.models.deepseek_v41.amd.rocm']
+
+    def _install_replay(module):
+        _base_rocm_hook(module)
+        __import__('kp_v41_topk_replay').install(module)
+    _HOOKS['vllm.models.deepseek_v41.amd.rocm'] = _install_replay
+if _HOOKS:
+    _prev = tuple(sys.meta_path)
+
+    class _Loader(importlib.abc.Loader):
+        def __init__(self, orig, name): self.orig, self.name = orig, name
+        def create_module(self, spec): return self.orig.create_module(spec)
+        def exec_module(self, module):
+            self.orig.exec_module(module)
+            _HOOKS[self.name](module)
+
+    class _Finder(importlib.abc.MetaPathFinder):
+        def find_spec(self, fullname, path, target=None):
+            if fullname not in _HOOKS:
+                return None
+            for f in _prev:
+                fs = getattr(f, 'find_spec', None)
+                spec = fs(fullname, path, target) if fs else None
+                if spec is not None:
+                    spec.loader = _Loader(spec.loader, fullname)
+                    return spec
+            return None
+    sys.meta_path.insert(0, _Finder())
