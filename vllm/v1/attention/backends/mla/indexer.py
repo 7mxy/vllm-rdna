@@ -898,6 +898,13 @@ def get_max_prefill_buffer_size(vllm_config: VllmConfig):
     # size while still fitting within the flashmla_sparse workspace.
     # For DeepSeek-V3.2, the max_model_len is 163840.
     #   40 * 163840 * 132 = 865075200 bytes = 825 MB
+    # DSV4_KP_IDX_WS_MULT (RDNA, default off): workspace in multiples of max_model_len tokens instead of
+    # (576*2//132)*factor (=16 at factor 2). Prefill chunks are split to fit, per-row top-k is unchanged (exact);
+    # must be >= 1 so one full-length sequence fits.
+    import os as _os
+    _mult = int(_os.environ.get('DSV4_KP_IDX_WS_MULT', '0') or 0)
+    if _mult >= 1:
+        return max_model_len * _mult
     return max_model_len * (576 * 2 // 132) * factor
 
 

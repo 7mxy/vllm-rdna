@@ -59,3 +59,22 @@ Fewer hot experts moves more experts to the host pool. At 47 hot, a 25 GB pool c
 * P2P all-reduce at 450K: does not fit (-0.54 GiB KV).
 * `runtime/kp_v41_optrace.py` (`DSV4_KP_OPTRACE=...`): per-op time attribution with a TorchDispatchMode, for
   finding the next decode lever.
+
+## Update: indexer prefill workspace cap (`DSV4_KP_IDX_WS_MULT`)
+
+A startup memory profile (torch allocator history of vLLM's profile run, rank 0) showed the largest single reservation
+at 4K steps / 450K is the sparse indexer's prefill K-gather workspace: 907 MiB per GPU. `get_max_prefill_buffer_size`
+sizes it as max_model_len x (576*2//132) x factor, which is about 16x the max context in tokens at factor 2. A step only
+ever gathers one chunk's context, and the chunk splitter already uses the same bound. `DSV4_KP_IDX_WS_MULT=2` sizes it
+as 2x max_model_len instead (`vllm/v1/attention/backends/mla/indexer.py`). It must be >= 1 so one full-length sequence fits.
+
+| config (4K steps, 450K, util .96, hot 49, indexer logits 128 MiB) | KV available | KV pool | pf 32K | 67K cold | c1 | c2 (overlap) |
+|---|---|---|---|---|---|---|
+| default workspace | 1.13 GiB | 519K tok | 514 | 164.6 s | 32.0 / 31.8 | 47.4 |
+| `DSV4_KP_IDX_WS_MULT=2` | 1.58 GiB | 728K tok | 525 | 151.7 s | 31.6 / 32.0 | 47.0 |
+
+Exact: 4/4 parity texts, long-prompt logprobs bitwise, prefix-cache hits identical, tool calls pass.
+
+With the cap, 8K steps also fit at the full 450K (hot 47, util .97, pool 26 GB; KV pool 533K). They are still not
+worth it: 67K cold 148.0 s (+2.5%), pf 32K 520, c1 30.5/30.9 (-3.5%), c2 44.9 (-4.5%), and 195K fewer KV tokens.
+4K steps + the workspace cap is the recommended config.
