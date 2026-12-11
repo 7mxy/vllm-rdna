@@ -19,7 +19,9 @@ import numpy as np
 import torch
 
 RB = 144
-_ST = {'pool': None, 'fd': None, 'lookups': 0, 'rows': 0, 'ms': 0.0, 'check': int(os.environ.get('DSV4_KP_ENGRAM_NVME_CHECK', '4'))}
+BATCH = os.environ.get('DSV4_KP_ENGRAM_NVME_BATCH') == '1'
+_ST = {'pool': None, 'fd': None, 'lookups': 0, 'rows': 0, 'ms': 0.0, 'check': int(os.environ.get('DSV4_KP_ENGRAM_NVME_CHECK', '4')),
+       'bcheck': int(os.environ.get('DSV4_KP_ENGRAM_NVME_BATCH_CHECK', '16'))}
 
 
 def _log(m):
@@ -73,6 +75,10 @@ def install(ne, ce, tensor_fn, layer_off):
         base = layer_off[self.num_embeddings]
         lo, hi = int(self.vocab_start_idx), int(min(self.vocab_end_idx, self.num_embeddings))
         self._kp_nvme = dict(base=base, lo=lo, hi=hi)
+        if BATCH:                                        # own compact table per Engram layer (stash for the batched read)
+            host = torch.empty(cap, RB, dtype=torch.uint8, device='cpu').pin_memory()
+            self._kp_compact = (host, get_accelerator_view_from_cpu_tensor(host))
+            _log('batch mode: own compact table %.1f MiB pinned' % (cap * RB / 2**20))
         if '_compact' not in _ST:
             host = torch.empty(cap, RB, dtype=torch.uint8, device='cpu').pin_memory()
             ids_h = torch.empty(1 << 20, dtype=torch.int32, device='cpu').pin_memory()
@@ -86,6 +92,8 @@ def install(ne, ce, tensor_fn, layer_off):
 
     @eager_break_during_capture
     def _nvme_lookup(self, indices, out):
+        if BATCH:
+            return _batch_lookup(self, indices, out)
         meta = self._kp_nvme
         t0 = time.time()
         hs, lh, th = int(self.head_start), int(self.part_n_hash_cols), int(self.n_hash_cols)
@@ -120,6 +128,94 @@ def install(ne, ce, tensor_fn, layer_off):
         _ST['lookups'] += 1; _ST['rows'] += n; _ST['ms'] += (time.time() - t0) * 1e3
         if _ST['lookups'] in (1, 10, 100, 1000) or _ST['lookups'] % 5000 == 0:
             _log('lookups %d rows/lookup %.1f host ms/lookup %.2f' % (_ST['lookups'], _ST['rows'] / _ST['lookups'], _ST['ms'] / _ST['lookups']))
+
+
+    def _plan(m, ids):
+        lo, hi = m['lo'], m['hi']
+        owned = (ids >= lo) & (ids < hi)
+        uniq, inv = np.unique(ids[owned], return_inverse=True)
+        if len(uniq) > cap:
+            raise RuntimeError('engram-nvme: %d distinct rows > cap %d (raise DSV4_KP_ENGRAM_NVME_CAP_ROWS)' % (len(uniq), cap))
+        remap = np.full(ids.shape, -1, dtype=np.int32)
+        remap[owned] = inv.astype(np.int32)
+        return uniq, remap
+
+    def _finish(self, T, n, remap, out, dev):
+        hs, lh, th = int(self.head_start), int(self.part_n_hash_cols), int(self.n_hash_cols)
+        full = torch.full((T, th), -1, dtype=torch.int32, device='cpu')
+        full[:, hs:hs + remap.shape[1]] = torch.from_numpy(remap)
+        ids_dev = full.to(dev, non_blocking=False)
+        torch.ops.kp_iq.engram_iq4(ids_dev, self._kp_compact[1][:max(n, 1)], out, 0, n, hs, lh, th)
+        # no trailing synchronize: each table owns its compact buffer, and the next step's first lookup D2H-syncs this
+        # stream (whose queue holds this kernel) before any host buffer is rewritten.
+
+    def _batch_lookup(self, indices, out):
+        """DSV4_KP_ENGRAM_NVME_BATCH=1 (12-10): the first Engram table of a step copies the hash columns of ALL tables to the
+        host in one D2H (indices is a column view of the step's gathered [T, layers, cols] hashes), reads every table's rows
+        in one parallel pass, finishes its own kernel and stashes the others; later tables of the same step only do H2D +
+        kernel. One GPU drain per step instead of two, no trailing syncs. Same rows, same remap, same kernel -> bitwise."""
+        t0 = time.time()
+        hs, lh, th = int(self.head_start), int(self.part_n_hash_cols), int(self.n_hash_cols)
+        T = indices.shape[0]
+        k = None; rows = None
+        cols = indices.shape[1] if indices.dim() == 2 else 0
+        if cols and indices.stride(1) == 1 and indices.stride(0) % cols == 0 and indices.stride(0) // cols >= 2:
+            # indices = hashes[:, k] of a contiguous [*, L, cols] tensor: rebuild the step's [T, L, cols] view on the same storage
+            L = indices.stride(0) // cols
+            k = (indices.storage_offset() % indices.stride(0)) // cols
+            rows = torch.as_strided(indices, (T, L, cols), (indices.stride(0), cols, 1), indices.storage_offset() - k * cols)
+        reg = _ST.setdefault('btabs', [])
+        if k is not None and all(r[0] is not self for r in reg):
+            reg.append((self, k)); _log('batch: table %d registered as layer-hash column %d' % (len(reg) - 1, k))
+        st = _ST.get('stash', {}).pop(id(self), None)
+        if st is not None and k is not None and st[0] == rows.data_ptr() and st[1] == T and st[2] == k:
+            n, remap = st[3], st[4]
+            if _ST['bcheck'] > 0:
+                _ST['bcheck'] -= 1
+                own = indices[:, hs:min(hs + lh, th)].to(torch.int64).cpu().numpy()
+                ok = np.array_equal(own, st[5]) if (len(st) > 5 and st[5] is not None) else True
+                _log('batch check: stashed ids == own ids -> %s' % ('OK' if ok else 'MISMATCH'))
+                if not ok:
+                    raise RuntimeError('engram-nvme batch: stashed ids differ')
+            _finish(self, T, n, remap, out, indices.device)
+            _ST['b_stashed'] = _ST.get('b_stashed', 0) + 1
+            return
+        # fresh: this table (+ every other registered table of the same gathered hashes)
+        others = [(m, kk) for m, kk in reg if m is not self] if k is not None else []
+        if others:
+            allids = rows.to(torch.int64).cpu().numpy()                      # [T, layers, cols]: one drain per step
+            mine = allids[:, k, hs:min(hs + lh, th)]
+        else:
+            mine = indices[:, hs:min(hs + lh, th)].to(torch.int64).cpu().numpy()
+        t1 = time.time()
+        jobs = [(self, mine, None)]
+        for m, kk in others:
+            mhs, mlh, mth = int(m.head_start), int(m.part_n_hash_cols), int(m.n_hash_cols)
+            jobs.append((m, allids[:, kk, mhs:min(mhs + mlh, mth)], kk))
+        res = []
+        for m, ids, kk in jobs:
+            uniq, remap = _plan(m._kp_nvme, ids)
+            n = len(uniq)
+            _read_rows(uniq + m._kp_nvme['base'], m._kp_compact[0][:n].numpy())
+            res.append((m, ids, kk, n, remap))
+        t2 = time.time()
+        stash = _ST.setdefault('stash', {})
+        for m, ids, kk, n, remap in res[1:]:
+            stash[id(m)] = (rows.data_ptr(), T, kk, n, remap, ids if _ST['bcheck'] > 0 else None)
+            if _ST['bcheck'] <= 0:
+                stash[id(m)] = stash[id(m)][:5]
+        _, _, _, n, remap = res[0]
+        _finish(self, T, n, remap, out, indices.device)
+        _ST['lookups'] += 1; _ST['rows'] += sum(r[3] for r in res); _ST['ms'] += (time.time() - t0) * 1e3
+        if T <= 16:
+            _ST['dn'] = _ST.get('dn', 0) + 1; _ST['drows'] = _ST.get('drows', 0) + sum(r[3] for r in res)
+            _ST['dwait'] = _ST.get('dwait', 0.0) + (t1 - t0) * 1e3; _ST['dread'] = _ST.get('dread', 0.0) + (t2 - t1) * 1e3
+            _ST['drest'] = _ST.get('drest', 0.0) + (time.time() - t2) * 1e3
+        if _ST['lookups'] in (1, 10, 100, 1000) or _ST['lookups'] % 5000 == 0:
+            dn = max(_ST.get('dn', 0), 1)
+            _log('batch: fresh lookups %d (tables/lookup %d), stashed %d; decode fresh %d: rows %.1f, ms wait %.3f read %.3f rest %.3f' % (
+                _ST['lookups'], len(res), _ST.get('b_stashed', 0), _ST.get('dn', 0), _ST.get('drows', 0) / dn,
+                _ST.get('dwait', 0.0) / dn, _ST.get('dread', 0.0) / dn, _ST.get('drest', 0.0) / dn))
 
     def lookup(self, indices, out, background=False):
         if getattr(self, '_kp_nvme', None) is None:

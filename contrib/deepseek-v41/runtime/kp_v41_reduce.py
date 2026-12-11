@@ -28,7 +28,35 @@ def get_exchange(group, slot):
         key = os.environ.get('KP_A2A_KEY') or os.getppid()
         _S['ex'] = K.GpuExchange('/dev/shm/kp-v41-gred-%s' % key, rank, slot, create=(rank == 0))
         _log('rank%d GpuExchange up (slot %d MiB)' % (rank, slot >> 20))
+        if os.environ.get('DSV4_KP_GRED_FUSED') == '1':
+            _fuse(_S['ex'], rank)
     return _S['ex']
+
+
+FUSED_LIBRARY = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kp_gred_fused.so')  # build kernels/gred/kp_gred_fused.cu (gf3)
+FUSED_SHA256 = None
+
+
+def _fuse(ex, rank):
+    """DSV4_KP_GRED_FUSED=1 (radiance-inspired kernel-count trim): same segment/seq/ready/done protocol and arithmetic,
+    but publish+ready and sum+done each run as one kernel (last-block-done counter), 4 -> 2 launches per all-reduce.
+    Interoperates with the 4-kernel kp_gred/kp_gather ops on the same exchange (they share seq and flags)."""
+    import hashlib
+    lib = os.environ.get('DSV4_KP_GRED_FUSED_LIB', FUSED_LIBRARY)
+    with open(lib, 'rb') as f:
+        if FUSED_SHA256 and lib == FUSED_LIBRARY and hashlib.sha256(f.read()).hexdigest() != FUSED_SHA256:
+            raise RuntimeError('kp_v41_reduce: fused kp_gred library checksum mismatch')
+    torch.ops.load_library(lib)
+    ex.ctr = torch.zeros(2, dtype=torch.int32, device=ex.seq.device)
+
+    def reduce(value):
+        ex.calls += 1
+        if ex.calls % 2048 == 0 and not torch.cuda.is_current_stream_capturing():
+            if int(ex.err.item()):
+                raise RuntimeError('kp_gred2: in-kernel wait timeout (err %d)' % int(ex.err.item()))
+        return torch.ops.kp_gred2.reduce(value, ex.seg, ex.slot_bytes, ex.rank, ex.seq, ex.err, ex.ctr, ex.budget, ex.blocks)
+    ex.reduce = reduce
+    _log('rank%d fused 2-kernel reduce on (%s)' % (rank, os.path.basename(lib)))
 
 
 def install():

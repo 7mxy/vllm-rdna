@@ -860,8 +860,13 @@ def _iq_forward(self, output, hidden_states, info, topk_weights, topk_ids, exper
     if compact_up and nrow and not _S.get('compact_up_logged'):
         _S['compact_up_logged'] = True
         _log('rank%d compact BF16 gate and up output active' % _rank())
-    gs = torch.zeros(nrow, w1.size(1), dtype=up_dtype, device=ids.device)
-    us = torch.zeros(nrow, w3.size(1), dtype=up_dtype, device=ids.device)
+    # DSV4_KP_IQ_NOZERO_UP=1 (2026-12-11, kernel trim): gate/up outputs are written only for local routes (the sorted prefix
+    # [0, soff[E])); rows past it flow elementwise into dq rows the down GEMV never reads (it walks the same local groups),
+    # so the two zero fills per layer are dead work. Self-checks below compare the local prefix only in this mode.
+    nozero = os.environ.get('DSV4_KP_IQ_NOZERO_UP') == '1'
+    alloc = torch.empty if nozero else torch.zeros
+    gs = alloc(nrow, w1.size(1), dtype=up_dtype, device=ids.device)
+    us = alloc(nrow, w3.size(1), dtype=up_dtype, device=ids.device)
     gemv(xq, w1, t1, K, tok_sorted, gs)
     gemv(xq, w3, t3, K, tok_sorted, us)
     _ar_ok = (os.environ.get('DSV4_KP_IQ_ACT_ROUND') == '1' and os.environ.get('DSV4_KP_IQ_FUSED_QDQ') == '1'
@@ -877,7 +882,8 @@ def _iq_forward(self, output, hidden_states, info, topk_weights, topk_ids, exper
             _S['ar_checks'] = _S.get('ar_checks', 0) + 1
             ref = _iq_bf16_qdq(R, ops.moe_act(gs, us, wsort, lim_f, has_l))
             # rows past the local routes are never read by the down GEMV; compare all rows (garbage-free: gs/us are zeroed)
-            ok = torch.equal(ref.view(torch.int16), dq.view(torch.int16))
+            nl = int(soff[E]) if nozero else ref.shape[0]
+            ok = torch.equal(ref[:nl].view(torch.int16), dq[:nl].view(torch.int16))
             _log('act_round check #%d rows %d -> %s' % (_S['ar_checks'], nrow, 'BITWISE' if ok else 'MISMATCH (disabled)'))
             if not ok:
                 _S['act_round_off'] = True
@@ -894,7 +900,8 @@ def _iq_forward(self, output, hidden_states, info, topk_weights, topk_ids, exper
                 g_ = g_.clamp(max=float(limit)); u_ = u_.clamp(min=-float(limit), max=float(limit))
             r_ = torch.nn.functional.silu(g_) * u_
             r_ *= topk_weights.reshape(-1)[order[:nrow]].reshape(-1, 1).float()
-            ok = torch.equal(r_.to(torch.bfloat16).view(torch.int16), a16.view(torch.int16))
+            nl = int(soff[E]) if nozero else r_.shape[0]
+            ok = torch.equal(r_[:nl].to(torch.bfloat16).view(torch.int16), a16[:nl].view(torch.int16))
             _log('fused act check #%d rows %d -> %s' % (_S['act_checks'], nrow, 'BITWISE' if ok else 'MISMATCH'))
             if not ok:
                 raise RuntimeError('kp_iq.moe_act differs from the torch path')
