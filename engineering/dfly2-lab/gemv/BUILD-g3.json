@@ -1,0 +1,6 @@
+{
+  "tag": "g3",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/gemv/build/g3/kp_gemv_g3.so",
+  "sha256": "de163d03d0355afbdb4155541de0c757d9c078be4aa27126d0ea40463d511661",
+  "src_sha256": "49615439e45d1836685b8058cd254817e4c8badedeedfe392f91e913be7fd5fc"
+}

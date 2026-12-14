@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "source_window": "20261213T172720Z",
+  "purpose": "Diagnostic causal-row width comparison only; never performance qualification",
+  "prompt": [65106,1192,41689,50997,2703,2984,14,418,6470,1904,305,6292,12138,16],
+  "entries": {
+    "14": {"bonus": 1, "proposals": [7624,768,81624,50997,2703]},
+    "15": {"bonus": 795, "proposals": [41689,8315,5015,11155,271]}
+  }
+}

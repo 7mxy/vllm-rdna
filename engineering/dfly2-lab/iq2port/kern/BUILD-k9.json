@@ -1,0 +1,6 @@
+{
+  "tag": "k9",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k9/kp_iq_k9.so",
+  "sha256": "8c3f00d5b4f9f79b26de929fbb865846b1c07b9934dde133fb159a8a4638a46e",
+  "src_sha256": "46f177b9b3782553eb303e942dd809d978b2aafa3c3a3c3b6f552b71d15729dd"
+}

@@ -1,0 +1,49 @@
+{
+  "campaign": "dfly2-astra-graph-qualification-20261214",
+  "branch": "qwen/continuation-20261214",
+  "head": "a97c88319ce9771b69e77cf20d890c67c6d10b70",
+  "production_final": {
+    "service": "dsv4-c2",
+    "health": 200,
+    "max_model_len": 450560,
+    "speculative": "dspark d3",
+    "cudagraph_mode": "PIECEWISE",
+    "cudagraph_capture_sizes": [1, 2, 4, 8, 12, 16],
+    "kv_pool_tokens": 477998,
+    "performance_lock_owned": true,
+    "window_lock_free": true,
+    "v41_correctness": "sanity 4/4, deterministic chat, bitwise completion logprobs",
+    "prefix_gate": "pass, 12 comparisons, bitwise tokens+logprobs"
+  },
+  "experiments": [
+    {"arm": "dspark-production", "mode": "PIECEWISE", "depth": 3, "c1_tok_s": 31.7, "c2_agg_tok_s": 45.8, "ms_per_step": 73.0, "accept": 0.44, "tokens_per_step": 2.32, "target_c1_ms": null, "draft_c1_ms": null, "kv_tokens": 477998, "parity": "PASS"},
+    {"arm": "dspark3g-retry27", "mode": "PIECEWISE", "depth": 3, "c1_tok_s": 31.0, "c1b_tok_s": 32.5, "c2_agg_tok_s": 46.0, "ms_per_step": 75.7, "accept": 0.45, "tokens_per_step": 2.35, "target_c1_ms": 57.9, "target_c2_ms": 87.6, "draft_c1_ms": null, "kv_tokens": null, "parity": "PASS"},
+    {"arm": "dfly2-5s", "mode": "eager", "depth": 5, "c1_tok_s": 13.7, "c2_agg_tok_s": 20.1, "ms_per_step": 154.0, "accept": 0.24, "tokens_per_step": 2.19, "target_c1_ms": 96.8, "target_c2_ms": 142.1, "draft_c1_ms": 55.7, "kv_tokens": 184046, "parity": "PASS"},
+    {"arm": "dfly2-5p", "mode": "eager+private_tp", "depth": 5, "c1_tok_s": 14.8, "c2_agg_tok_s": 21.0, "ms_per_step": 147.8, "accept": 0.24, "tokens_per_step": 2.19, "target_c1_ms": 95.5, "target_c2_ms": 150.1, "draft_c1_ms": 46.4, "kv_tokens": 253572, "parity": "PASS"},
+    {"arm": "dfly2-5g", "mode": "PIECEWISE", "depth": 5, "c1_tok_s": 17.5, "c2_agg_tok_s": 19.5, "ms_per_step": 125.6, "accept": 0.24, "tokens_per_step": 2.20, "target_c1_ms": 66.8, "target_c2_ms": 152.5, "draft_c1_ms": 49.0, "kv_tokens": 69737, "parity": "PASS"},
+    {"arm": "dfly2-5gp", "mode": "PIECEWISE+private_tp", "depth": 5, "c1_tok_s": 18.5, "c2_agg_tok_s": 20.1, "ms_per_step": 117.8, "accept": 0.24, "tokens_per_step": 2.18, "target_c1_ms": 68.4, "target_c2_ms": 157.4, "draft_c1_ms": 37.9, "kv_tokens": 138788, "parity": "PASS"},
+    {"arm": "dfly2-3g", "mode": "PIECEWISE", "depth": 3, "c1_tok_s": 19.7, "c2_agg_tok_s": 28.7, "ms_per_step": 104.9, "accept": 0.36, "tokens_per_step": 2.07, "target_c1_ms": 57.0, "target_c2_ms": 86.0, "draft_c1_ms": 39.5, "kv_tokens": 82003, "parity": "PASS"},
+    {"arm": "dfly2-3p", "mode": "eager+private_tp", "depth": 3, "c1_tok_s": 14.9, "c2_agg_tok_s": 27.6, "ms_per_step": 139.7, "accept": 0.36, "tokens_per_step": 2.06, "target_c1_ms": 95.4, "target_c2_ms": 104.3, "draft_c1_ms": 39.3, "kv_tokens": 253334, "parity": "PASS"},
+    {"arm": "dfly2-3gp", "mode": "PIECEWISE+private_tp", "depth": 3, "c1_tok_s": 21.3, "c2_agg_tok_s": 31.1, "ms_per_step": 97.2, "accept": 0.36, "tokens_per_step": 2.08, "target_c1_ms": 57.7, "target_c2_ms": 88.0, "draft_c1_ms": 31.3, "kv_tokens": 151080, "parity": "PASS", "best_qualified": true},
+    {"arm": "dfly2-5a", "mode": "PIECEWISE+adaptive_admission", "depth": 5, "c1_tok_s": 17.6, "c2_agg_tok_s": 23.2, "ms_per_step": null, "accept": null, "tokens_per_step": null, "target_c1_ms": null, "draft_c1_ms": null, "kv_tokens": null, "parity": "FAIL", "note": "informational only; token ids equal, one 8K no-prefix-hit logprob divergence; mixed widths 1,2,3,4,6,8,12"}
+  ],
+  "memory": {
+    "private_tp_available_kv_gain_gib": 0.56,
+    "private_tp_kv_token_gain": [69526, 69051, 69077],
+    "graph_capture_available_kv_cost_gib": [0.83, 0.93],
+    "device_used_bytes": {"3g": 32667336704, "5g": 32652656640, "3gp": 32830914560, "5gp": 32774291456, "5p": 32323403776, "5s": 32294043648}
+  },
+  "early_termination": {
+    "status": "CPU-tested only",
+    "tests": "10/10 OK",
+    "per_request_masks": true,
+    "gpu_qualified": false,
+    "blocker": "5a width-varying verification fails bitwise logprob parity"
+  },
+  "dspark_width_probe": {
+    "C2_8_rows_agg": 44.2,
+    "C3_12_rows_agg": 39.8,
+    "C4_16_rows_agg": 41.3,
+    "caveat": "prompt mix and acceptance differ; not a controlled width sweep"
+  }
+}

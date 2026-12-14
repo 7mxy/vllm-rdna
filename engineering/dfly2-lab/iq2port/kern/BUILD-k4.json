@@ -1,0 +1,6 @@
+{
+  "tag": "k4",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k4/kp_iq_k4.so",
+  "sha256": "7576336c3c2804c592f6cb0e8b5002ad304f27022ac813b001f2cc8bdf466719",
+  "src_sha256": "e0d397eae4b29cdf588bb63e9248117711caf1d1df3176c47dc39f050b858f12"
+}

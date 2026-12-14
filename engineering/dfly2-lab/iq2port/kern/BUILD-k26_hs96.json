@@ -1,0 +1,6 @@
+{
+  "tag": "k26_hs96",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k26_hs96/kp_iq_k26_hs96.so",
+  "sha256": "d6ea292960aff653b608721178d8e3d6c120a74e7693be408b589def00ca30d8",
+  "src_sha256": "44f63700b26136ff29bcb02673168f4ec1193a734cfd6edeaf31f7b930a69e31"
+}

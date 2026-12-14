@@ -1,0 +1,6 @@
+{
+  "tag": "k30_hsfp16",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k30_hsfp16/kp_iq_k30_hsfp16.so",
+  "sha256": "fd8f5af197d19213168b39716a2975044a841db2bc5b0f3272e0264c8e988357",
+  "src_sha256": "beb7a6fa58af7dfbae4c76828dd7bcac6f722de418ec745f8fc557df9baa8347"
+}

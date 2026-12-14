@@ -1,0 +1,6 @@
+{
+  "tag": "k17",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k17/kp_iq_k17.so",
+  "sha256": "6b02108b0e7bf6c2585f8562aef350bdf16eefa5182cdf2f2796df7206925e13",
+  "src_sha256": "c30a354bee527fd23e387fa8b59be7c41d2b9be028ab3af5463f7d27bd031f5f"
+}

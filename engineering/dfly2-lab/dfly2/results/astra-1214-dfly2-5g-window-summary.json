@@ -1,0 +1,76 @@
+{
+  "window": "20261214T154047Z",
+  "unit": "astra-dfly2-5g.service",
+  "arm": "dfly2-5g",
+  "mode": "target-only breakable PIECEWISE, eager private drafter, d5, slot correction, iqcache hook chain, native exact attention",
+  "preflight_sha256": "d66656e1cb585d7605ea4f502a623856639192ed7ede6136b4c02f08e790af1c",
+  "preflight_receipt": "results/astra-1214-dfly2-5g-iterprof.json",
+  "run_dir": "results/phase2-dfly2-5g-t85oysoi",
+  "window_dir": "/opt/deepseek-v41/kernels/kp_v41/arm0/out/20261214T154047Z",
+  "correctness": {
+    "parity": "PASS",
+    "sanity": "4/4",
+    "deterministic_chat": true,
+    "deterministic_completions_bitwise_logprobs": true
+  },
+  "graph": {
+    "cudagraph_mode": "PIECEWISE",
+    "capture_token_sizes": [1, 2, 4, 6, 8, 12, 16],
+    "captured_graphs": "7/7 PIECEWISE",
+    "replay_6_rows_6_padded": 1177,
+    "replay_12_rows_12_padded": 538,
+    "decode_eager_fallback": 0,
+    "note": "replay counts from [dfly2-routes]; nonreplay entries are prefill/other sizes only"
+  },
+  "acceptance": {
+    "accept_rate": 0.24,
+    "tokens_per_step": 2.21,
+    "identical_to_eager_retry30_31": true
+  },
+  "throughput": {
+    "c1_tok_s_primary": 17.2,
+    "c1_tok_s_rows": [18.8, 16.9, 16.0],
+    "c1_tok_s_first_probe": 12.4,
+    "c1_first_probe_rows": [17.8, 16.0, 3.4],
+    "c1_first_probe_outlier_ms_per_step": 580.8,
+    "c1_ms_per_step": 127.5,
+    "c2_agg_tok_s": 19.4,
+    "c2_ms_per_step_a": 116.1,
+    "c2_ms_per_step_b": 113.2,
+    "prefill_tok_s_2k_8k_32k": [444.6, 557.4, 295.1]
+  },
+  "phase_forward_ms": {
+    "c1_6_rows": 66.8,
+    "c2_12_rows": 152.5,
+    "c1_eager_retry31_6_rows": 98.5,
+    "c2_eager_retry31_12_rows": 142.1
+  },
+  "phase_total_ms": {
+    "c1": 116.0,
+    "c2": 214.4,
+    "c1_eager_retry30": 161.2,
+    "c2_eager_retry30_retry31_phase": 205.1
+  },
+  "phase_draft_ms": {
+    "c1": 47.9,
+    "c2": 58.0
+  },
+  "iterprof_decode_target_ms": 68.9,
+  "iterprof_draft_all_gpu_ms": 54.6,
+  "iterprof_core_gpu_ms": 54.3,
+  "iterprof_assemble_gpu_ms": 3.2,
+  "device_used_bytes_point_sample": 32652656640,
+  "production_restore": {
+    "service": "dsv4-c2",
+    "health": 200,
+    "max_model_len": 450560,
+    "speculative": "dspark d3",
+    "cudagraph_mode": "PIECEWISE",
+    "cudagraph_capture_sizes": [1, 2, 4, 8, 12, 16],
+    "kv_pool_tokens": 477998,
+    "performance_lock_pids": [3665445, 3665454],
+    "window_lock_free": true,
+    "v41_correctness": "sanity 4/4, deterministic chat, bitwise completion logprobs",
+    "prefix_probe_gate": "pass, all token_ids/logprobs bitwise"
+  }
+}

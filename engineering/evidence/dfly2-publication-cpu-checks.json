@@ -1,0 +1,22 @@
+{
+  "source_snapshot": "a97c883 plus preserved dirty files",
+  "cpu_suite": {
+    "run": 97,
+    "passed": 94,
+    "skipped": 3,
+    "failed": 0
+  },
+  "launcher_suite": {
+    "run": 16,
+    "passed": 15,
+    "skipped": 1,
+    "failed": 0
+  },
+  "native_abi_skip": "Native binaries are excluded; renderer fixtures are inert empty files and never loaded.",
+  "synthetic_fixture_reviewed": "TCP congestion-control explanation prompt",
+  "python_syntax": "PASS",
+  "shell_syntax": "PASS",
+  "gitleaks": "No findings in new lab and AngelSpec source",
+  "gpu_execution": false,
+  "active_trees_changed": false
+}
