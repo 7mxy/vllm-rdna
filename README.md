@@ -1,113 +1,113 @@
-# vLLM for DeepSeek V4 Flash and V4.1 Flash on AMD RDNA2 (gfx1030, Radeon PRO V620)
+# DeepSeek V4.1 Flash on four AMD Radeon PRO V620 GPUs
 
-This is a fork of [`opengfx1030/vllm-rdna`](https://github.com/opengfx1030/vllm-rdna) (vLLM v0.34 plus the RDNA2 port), tuned for **DeepSeek V4 Flash** and **DeepSeek V4.1 Flash** on **4x Radeon PRO V620 (32 GB each, 128 GB VRAM total)**. General RDNA work goes upstream first. Merged so far: [#232](https://github.com/opengfx1030/vllm-rdna/pull/232), [#233](https://github.com/opengfx1030/vllm-rdna/pull/233), [#234](https://github.com/opengfx1030/vllm-rdna/pull/234). Open: [#235](https://github.com/opengfx1030/vllm-rdna/pull/235). This fork carries the DeepSeek-specific parts that are not upstream yet.
+Production engineering for **DeepSeek V4.1 Flash 1017 IQ2 inference on AMD
+RDNA2 gfx1030**: four 32 GB Radeon PRO V620 GPUs, **128 GB aggregate VRAM**,
+TP4/EP4, DSpark speculative decoding and a 450,560-token maximum context.
 
-- **This branch (`deepseek-v4`)**: V4.1 Flash. It is the vLLM tree we serve from (upstream `rdna_extras` at `9031c79a0` plus two indexer/replay changes) and the runtime in [`contrib/deepseek-v41/`](contrib/deepseek-v41/README.md), which holds the hooks, HIP kernels, launcher and tests.
-- **Branch [`reference/dsv4-gfx1030-bf16-exact`](https://github.com/7mxy/vllm-rdna/tree/reference/dsv4-gfx1030-bf16-exact)**: V4 Flash, with BF16-exact kernels.
+`main` preserves the deployed **20261213-combo** implementation and its saved
+qualification evidence as inspected on 14 December 2026. The root vLLM source
+is upstream `opengfx1030/vllm-rdna@9031c79a047b54d19e96b2105c74e7c45fa3be1e`
+plus the three recorded local modifications. The earlier `deepseek-v4` branch
+and every existing remote branch remain in history.
 
-The upstream README is kept at [`docs/rdna/UPSTREAM_README.md`](docs/rdna/UPSTREAM_README.md).
+## Numerical correctness comes first
 
-**Exact by default.** Every config listed as validated is bitwise-reproducible: for a given prompt, greedy token IDs and logprobs are bit-identical to frozen reference captures, across concurrency 1, 2 and 4 and on long prompts. A faster, non-exact mode exists but is opt-in, and its numbers are not quoted here.
+Saved final gates report **4/4 sanity cases**, deterministic chat, repeated
+completion **bitwise logprob parity**, and **12 prefix comparisons with identical
+token IDs and logprobs**. These claims cover the recorded synthetic workloads,
+the frozen reference and the tested batching/attention geometry. They are not
+a claim of universal bitwise equivalence across all prompts, shapes, frameworks
+or arithmetic implementations. [Correctness scope and receipts](engineering/CORRECTNESS.md).
 
-## Status at a glance
+Canonical sparse-index consumption ordering and fixed attention split geometry
+are part of the numerical contract. Adaptive DFly2 verification failed one
+8K logprob gate even though token IDs matched; that candidate is experimental.
 
-| Model | Checkpoint / quant | Status | Max context |
-|---|---|---|---|
-| DeepSeek V4 Flash | REAP K160, FP8 (e4m3, UE8M0 block scales) dense + MXFP4 experts, BF16 compute, FP8 KV | Validated. Served in production 2026-11-09 to 11-28 | 200K (checked at 202K) |
-| DeepSeek V4.1 Flash 1017 | ISTA-DASLab GSQ-RCO **IQ2_XS** GGUF experts (all 384 experts, ~2.2 bpw mix), Engram **IQ4_NL** | Validated. In production since 2026-11-28 | 450,560 |
-| DeepSeek V4.1 Flash 1017 | Unsloth **UD-IQ3_XXS** experts | Experimental, kernels not in this release yet | not measured |
+## Established production measurements
 
-## Speed results
+| Metric | Saved result |
+|---|---:|
+| C1 decode | 31.7 tok/s |
+| C2 aggregate decode | 45.8 tok/s |
+| 8K prefill | 525 tok/s |
+| 32K prefill | 516 tok/s (515.5 measured) |
+| Maximum configured context | 450,560 tokens |
+| Reported KV cache capacity | 477,998 tokens |
+| Mean iteration latency | 73 ms |
+| Mean emitted tokens per iteration | 2.32 |
+| Mean speculative acceptance | 44% |
 
-All numbers were measured on our host: 4x Radeon PRO V620, TP=4 + expert parallel, P2P off, FP8 KV cache, DSpark speculative decoding with 3 draft tokens. **Every row is exact mode:** it passed the bitwise reference gates described under Correctness. Decode is tokens/s per request at c1, and aggregate across requests at c2 and c4. "Prefill" is prompt tokens/s for one request.
+These are measured reference results from `/tmp/prod-bench-20261214`, not
+projections or a fresh benchmark of this publication checkout. C1 averages
+three greedy 400-token synthetic coding/explanation probes; C2 sums the two
+concurrent streams' mean decode rates. Prefill uses 2,007/7,994/32,066 prompt
+tokens, with rate reported by the existing probe. The quoted C2 metric differs
+from the driver's separately defined simultaneous-overlap metric. Arithmetic
+means of per-prompt rates/ratios need not equal ratios of total counts.
 
-### DeepSeek V4.1 Flash 1017, IQ2_XS experts, Engram IQ4_NL
+The benchmark's own parity entry records a **missing-reference-file error**.
+Correctness qualification comes from the separate final saved gates, not that
+entry. Raw metric-only receipts and their exact commands are retained in
+[evidence](engineering/evidence/production-20261214) and
+[methodology](engineering/BENCHMARKS.md). Results vary with request mix and load.
 
-| Date | Config | Engram / host RAM | Max context | c1 decode | c2 decode | c4 decode | Prefill |
-|---|---|---|---|---|---|---|---|
-| 2026-11-27 | cand1 | pinned / 251 GiB | 450,560 | 26.3 | 32.0 | 31.4 | 501 @2K, 453 @8K |
-| 2026-11-27 | cand2 + NVMe Engram | NVMe on demand / 251 GiB | 450,560 | 25.6 | 35.4 | 35.8 | not measured |
-| 2026-11-27 | cand2 (same-day control) | pinned / 251 GiB | 450,560 | 27.1 | 37.6 | 37.1 | not measured |
-| 2026-12-05 | **production** (cand3 + fusions + exact top-k replay) | pinned / 251 GiB | 450,560 | 32.0 to 32.5 coding, 29.5 to 31 standard | 45.4 to 45.8 | 42.8 | ~505 @2K, 520 to 535 @8K, 510 to 520 @32K |
-| 2026-12-09 | **production, low-RAM** | NVMe on demand / 224 GiB | 450,560 | _pending_ | _pending_ | _pending_ | _pending_ |
-| 2026-12-05 | lab: 8K-token prefill steps (not in production yet) | pinned / 251 GiB | 34,816 only | n/a | n/a | n/a | **642 @8K, 634 @32K** |
+## What production actually enables
 
-Long context (cand1/cand2, 2026-11-27): one 440K-token prompt found its needle, with a time to first token of about 19 minutes. Two 242K-token prompts at once took about 19.5 minutes to first token, then decoded at 8 to 16 tok/s each. The KV pool holds 608,750 tokens, so it fits 1 x ~450K or 2 x ~245K to 320K requests.
+| Feature | Deployed implementation / evidence |
+|---|---|
+| IQ2 routed experts, native quantised kernels | Frozen `kp_v41_iq`; h5g k32, all 384 experts; tensor-specific GGML types in model manifest |
+| Four-GPU TP/EP | `--tensor-parallel-size 4 --enable-expert-parallel`; deterministic host/GPU exchanges |
+| Expert caching and trimming | 51 hot experts/layer, LRU slots 21, **LFU** decay 0.95/admission 2; trim after 2,048-token steps |
+| DSpark | Depth 3; DFly2 has not replaced it |
+| GPU graph execution | PIECEWISE, capture sizes `[1,2,4,8,12,16]` |
+| Exact prefix caching | Enabled, retention/alignment 2,048; frozen runner hooks |
+| Sparse MLA and index handling | Native RDNA2 sparse MLA, deterministic top-k and canonical prefill/decode consumption |
+| NVMe Engram and host tiers | IQ4_NL Engram, batched NVMe reads, page cache, host expert pool 25 GiB/rank and pin pool 2 GiB |
+| ARC | Implementation exists in upstream KV-offload policies; **not selected by the observed deployment** |
 
-### DeepSeek V4 Flash, REAP K160 (FP8 dense + MXFP4 experts, BF16 compute)
+The deployed target uses BF16 activations with its tested native/vector paths,
+FP8 KV, `--cpu-offload-gb 0`, 4,096 batched tokens and GPU utilization 0.96.
+Do not replace this with a generic RDNA recipe's defaults. The measured stack
+is Python 3.12, vLLM 0.34, PyTorch `2.13.0+rocm10.1.0`, ROCm SDK 10.1 and
+Triton `3.8.0+git669b31ac.rocm10.1.0`.
 
-| Date | Config | Max context | c1 decode | c4 decode | Prefill |
-|---|---|---|---|---|---|
-| 2026-11-09 | first exact config (graph mode + correctness fixes) | 131K | ~15 | ~34 | ~245 short |
-| 2026-11-10 | J20 (tiled split-K prefill, fused FP8 quantize) | 131K | 26.4 | 54.8 | 360 @8K |
-| 2026-11-12 | J34 (chunked prefill partials) | 131K | 30.5 | 70.6 | ~500 @32K |
-| 2026-11-14 | J35 (indexer top-k split across GPUs) | 200K | ~30 | ~70 | 140K prompt in 306 s (~460), −10% vs J34 |
+128 GB is the aggregate **GPU VRAM** figure. **128 GB system RAM has not been
+qualified** by these receipts. Host RAM, shared-memory, model storage and
+NVMe requirements remain material. [Build, installation and limitations](engineering/REPRODUCIBILITY.md).
 
-At 202K tokens (J34 with the top-k fix): time to first token about 8.8 minutes, decode about 34 tok/s. The V4 tree is on branch [`reference/dsv4-gfx1030-bf16-exact`](https://github.com/7mxy/vllm-rdna/tree/reference/dsv4-gfx1030-bf16-exact) ([notes](docs/explore/dsv4-gfx1030-bf16-exact/README.md)).
+## Development branches
 
-## Correctness fixes
+| Branch | Purpose |
+|---|---|
+| `main` | Deployed production snapshot, source hashes, tests and documentation |
+| `experimental/dfly2` | Latest recovered DFly2/Astra/DeepSeek/Qwen source and final reports |
+| `experimental/rdna2-kernels` | Unqualified native kernel candidates and source history |
+| `research/acceptance-fidelity` | Reference scoring, matched replay and greedy anchor simulation |
 
-On this hardware, stock vLLM produced **garbage output** for DeepSeek V4, and several later "speedups" changed bits silently. Every change here passes these gates before it's accepted:
+The latest saved combined DFly2 d3 graph/private-TP arm measured **21.3 tok/s
+C1 / 31.1 aggregate C2**, acceptance 0.36, 2.08 tokens/step, at **34,816 context
+with 14 GiB CPU offload**. It passed its recorded historical parity gate but
+does not establish production's 450,560-token capacity. Private TP recovered
+about 0.56 GiB/rank available KV; graph capture cost about 0.83–0.93 GiB.
+Early termination and newer candidates require the qualification stated in
+their own final reports. [Experimental status](engineering/EXPERIMENTS.md).
 
-- **Greedy reference texts:** frozen outputs for short, medium and long prompts (up to 21K tokens), at c1, c2 and c4. They must be byte-identical.
-- **Logprob bits:** a 59K-token V4 generation, compared by token IDs and teacher-forced logprob bits.
-- **Activation compare:** per-layer dumps on 20 layers for prefill changes.
-- **Retrieval:** needle tests at 202K (V4) and 440K (V4.1).
+## Source integrity and redistribution
 
-| Fix | What was wrong | Evidence | Where |
-|---|---|---|---|
-| BF16-exact MoE and dense GEMMs | gfx1030 narrowed native BF16 activations to FP16, and the MoE epilogue used FP16 atomic adds, so the output was garbage. Fix: FP32 accumulation, per-slot BF16 rounding and fixed-order (atomic-free) split-K | 59K-token IDs + logprob bits equal the reference in every promotion since 2026-11-09 | reference branch |
-| mHC strict FP32 | Clang fused nested `__fmul_rn`/`__fadd_rn` on gfx1030, which changed the rounding. Fix: explicit rounding points | same gate | reference branch |
-| Fixed-order TP reductions + canonical indexer indices | The wo_b partial sums and the indexer index order depended on timing | same gate | reference branch |
-| EP route loss | Under expert parallelism, the MoE align step used the local expert count, so it dropped routes to other GPUs' experts | CPU tests fail before the fix and pass after | [#232](https://github.com/opengfx1030/vllm-rdna/pull/232), merged |
-| Router top-k for unusual expert counts | The sqrt-softplus router kernel lacked REAP-pruned expert counts (e.g. 160) | kernel tests | [#234](https://github.com/opengfx1030/vllm-rdna/pull/234), merged |
-| Fixed-order FP32 GEMV | Decode GEMV and router logits in BF16 weren't reproducible | kernel test vs FP64 | [#233](https://github.com/opengfx1030/vllm-rdna/pull/233), merged |
-| Top-k beyond 200K columns | The split path for ≥200,000 columns stored the absolute column twice, giving out-of-bounds indices | 202K needle retrieved; previously crashed or missed | upstream |
-| RCCL all-gather corruption | With P2P off, `all_gather_into_tensor` returned about half the rows wrong, deterministically. That looked like "top-k tie instability". Fix: gather through host memory | 60/60 chunks set-exact, greedy texts byte-identical | host-memory collectives ([#235](https://github.com/opengfx1030/vllm-rdna/pull/235), draft) |
-| DSpark drafter MoE alignment (V4.1) | The draft model's MoE aligned routes per rank instead of globally | reference texts after the fix (cand3) | `contrib/deepseek-v41` |
-| Extensible KV cache vs indexer (V4.1, kernel 7.x) | On kernel 7.x the extensible KV cache caused page faults in the indexer during graph capture. Fix: disable it | boots clean, gates pass | launcher flag |
-| Engram from NVMe (V4.1) | New backend, so it had to be proven equal | bit-exact reference texts, row byte checks | `contrib/deepseek-v41` |
-| Rejected as not exact | Fused route combine; splitting experts across 4 cards (+3% c1, but c2/c4 text diverged) | failed gates, so not shipped | none |
+Publication uses an isolated checkout. No source commit, pin, working tree,
+deployment configuration, process or GPU experiment was changed or launched
+in production. Original hashes, sanitized hashes, upstream revision mapping,
+native binary fingerprints and exclusions are under [provenance](engineering/provenance).
+Relocated source is **not freshly GPU-qualified** by this publication task.
 
-## Supported quantizations
+Weights, GGUF/Engram data, production tensors, raw private prompts/completions,
+environments, binaries, core dumps and large traces are excluded. Download and
+assembly scripts/manifests are included. Exact original target download revision
+and historical g2 transport-source recovery remain documented reproducibility
+limitations. Upstream Apache-2.0 and llama.cpp MIT notices are preserved;
+model licences remain separate. [Attribution](engineering/LICENSING.md).
 
-| Model | Quant | Status |
-|---|---|---|
-| V4 Flash | REAP K160 FP8 dense + MXFP4 experts | Validated (production) |
-| V4 Flash | REAP K128, same format | Boots and serves; used for PR receipts. Not separately qualified for exactness |
-| V4.1 Flash | GSQ-RCO IQ2_XS GGUF experts (IQ2_XXS / IQ2_XS / IQ2_S / IQ3_XXS tensors) + dense weights in safetensors | Validated (production) |
-| V4.1 Flash | UD-IQ3_XXS (IQ3_XXS / IQ3_S / Q3_K / MXFP4 / IQ2 tensors) | Experimental. Lab kernels match gguf-py dequant bitwise with GEMV relative error ≤ 2.4e-7, but haven't been served end-to-end. Not in this release yet |
-| V4.1 Flash | Native MXFP4 experts (~288 GB) | Not supported on 4x V620: does not fit VRAM + host RAM with the drafter |
-| V4.1 Flash | IQ1_M, IQ2_XXS | Not in this fork (we ran them with llama.cpp only) |
-
-## Engram (V4.1) configurations
-
-V4.1's Engram memory is served from the **IQ4_NL GGUF table (110.6 GB)**. The table must be on **NVMe**. On SATA we measured only 1K to 2K random rows/s, which would add about 50 s per 2K-token prefill step.
-
-| Mode | Where Engram rows live | Host RAM | Exact | Speed vs pinned | Status |
-|---|---|---|---|---|---|
-| Pinned | Whole table pinned in host RAM (~110 GB) | **≥ 240 GiB** (the launcher's threshold) | Yes | baseline | Validated |
-| NVMe on demand | Rows read from NVMe per step into a small pinned buffer (2 GB) | ~110 GB less than pinned. Production runs this on a **224 GiB** host. The minimum was not measured | Yes | decode −4% to −6% | Validated (current production) |
-| NVMe async prefetch | As above, overlapped with layer 0 | as above | Not confirmed (one run matched 12/16 reference texts) | not measured | Experimental |
-| FP8 Engram (official, ~203 GB) | n/a | doesn't fit | n/a | n/a | Not supported |
-
-The launcher picks Pinned or NVMe on demand from `MemTotal`.
-
-## Host requirements
-
-- 4x Radeon PRO V620 32 GB. Peer-to-peer is **off** (`NCCL_P2P_DISABLE=1`). On our hosts P2P triggers KFD eviction storms. Collectives go through host memory.
-- Linux 6.8.0-147, or 7.3.4 booted with `amdgpu.ras_enable=0`.
-- `amdgpu` `no_system_mem_limit=Y` (needs root, resets at reboot).
-- `/dev/shm` with about 110 GB free (shared cold-expert pools, 4 x ~24.5 GiB, plus exchange buffers).
-- Model weights can be on SATA. The Engram table must be on NVMe.
-
-## Getting started
-
-- **V4.1:** see [`contrib/deepseek-v41/README.md`](contrib/deepseek-v41/README.md). It covers building the kernels (CPU-only), making the hybrid model dir from the GGUF files, and `serve/serve_v41.sh`, which picks pinned or NVMe Engram from your RAM.
-- **V4:** see the [reference branch notes](https://github.com/7mxy/vllm-rdna/tree/reference/dsv4-gfx1030-bf16-exact/docs/explore/dsv4-gfx1030-bf16-exact).
-
-Reports and questions are welcome in this repository's issues.
-
-## License
-
-Apache 2.0, same as vLLM.
+Inherited workflow definitions are archived as inert source under
+`engineering/history/upstream-workflows`; publication does not enable upstream
+GPU CI or package-publishing automation. The upstream project README remains
+at [docs/rdna/UPSTREAM_README.md](docs/rdna/UPSTREAM_README.md).

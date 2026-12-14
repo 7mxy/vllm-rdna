@@ -1,0 +1,4 @@
+{"completion_tokens": 400, "decode_tok_s": 20.8, "steps": 299, "accept_rate": 0.591, "tokens_per_step": 1.34, "ms_per_step": 64.4}
+{"completion_tokens": 400, "decode_tok_s": 21.9, "steps": 342, "accept_rate": 0.425, "tokens_per_step": 1.17, "ms_per_step": 53.3}
+{"completion_tokens": 400, "decode_tok_s": 24.1, "steps": 348, "accept_rate": 0.426, "tokens_per_step": 1.15, "ms_per_step": 47.8}
+MEAN decode_tok_s 22.3 accept 0.48 tokens/step 1.22 ms/step 55.2

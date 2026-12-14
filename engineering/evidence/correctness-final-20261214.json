@@ -1,0 +1,10 @@
+{
+  "source_sha256": "dd217ef2d8f60285d314e4c8c1828a683db1680023746947f2923802d44c9129",
+  "summary": {
+    "sanity_ok": 4,
+    "of": 4,
+    "deterministic_chat": true,
+    "deterministic_completions_bitwise_logprobs": true
+  },
+  "scope": "Historical synthetic sanity cases, deterministic chat and repeated completion bitwise logprobs. Raw responses excluded."
+}

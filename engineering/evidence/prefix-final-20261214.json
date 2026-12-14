@@ -1,0 +1,38 @@
+{
+  "state": "complete",
+  "prefix_enabled": true,
+  "started_utc": "2026-12-14T21:31:29.794679+00:00",
+  "production_changed": false,
+  "protocol": "Non-thinking templated chat; serial first-visit/repeat pairs at two prefix sizes and two shared-prefix suffixes; max32 greedy tokens, IDs+logprobs20.",
+  "limitations": [
+    "Only serial short-output smoke/numerical cases; not eviction, c2/c4, context capacity or stability qualification.",
+    "First visit is not guaranteed globally cold; cache metrics must establish actual reuse.",
+    "Synchronous latency includes generation; this is not a streaming TTFT speed receipt.",
+    "Token/logprob parity is checked, not intermediate tensor equivalence."
+  ],
+  "numerical_smoke_gate": "pass",
+  "numerical_comparison_count": 12,
+  "reuse_observed": true,
+  "qualification_smoke_gate": "pass",
+  "finished_utc": "2026-12-14T21:32:34.686652+00:00",
+  "source_sha256": "254032b505c4d8dadc7798de6fdad7fcab286ce8822987cb5e2ce034d34879f7",
+  "redaction": "Per-request outputs, token sequences, prompts and logprob arrays omitted. Aggregate pass/fail fields retained.",
+  "cases": [
+    {
+      "case_id": "words2000-suffix0",
+      "request_count": 2
+    },
+    {
+      "case_id": "words2000-suffix1",
+      "request_count": 2
+    },
+    {
+      "case_id": "words8000-suffix0",
+      "request_count": 2
+    },
+    {
+      "case_id": "words8000-suffix1",
+      "request_count": 2
+    }
+  ]
+}

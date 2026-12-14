@@ -1,3 +1,5 @@
+> Historical publication package. For the current deployed snapshot, use [engineering/production](../../engineering/production/README.md). This earlier launcher is retained for history and does not select the 13 December frozen combo.
+
 # DeepSeek V4.1 Flash runtime for vLLM on RDNA2 (gfx1030)
 
 This directory holds what our production V4.1 server loads on top of the vLLM tree. That means Python import hooks, the HIP kernels they call, a launcher and tests. vLLM itself is unchanged except for two files committed alongside this directory: deterministic indexer column order and a full-tail replay switch.

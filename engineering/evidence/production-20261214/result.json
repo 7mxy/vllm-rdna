@@ -1,0 +1,13 @@
+{
+ "start": 1797243121.7218192,
+ "parity": "ERROR FileNotFoundError(2, 'No such file or directory')",
+ "prefill": {
+  "2007": 404.1,
+  "7994": 525.0,
+  "32066": 515.5
+ },
+ "c1": 31.7,
+ "c2_agg": 45.8,
+ "kv_pool_tokens": 477998,
+ "p2p_lines": []
+}

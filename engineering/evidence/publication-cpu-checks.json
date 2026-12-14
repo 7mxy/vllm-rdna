@@ -1,0 +1,16 @@
+{
+  "gather": {
+    "synthetic_cases": 105,
+    "passed": true
+  },
+  "swa_checkpoint": {
+    "passed": true,
+    "scope": "retention and no double free on synthetic block pool"
+  },
+  "source_hashes": {
+    "files": 215,
+    "passed": true
+  },
+  "gpu_tests_run": false,
+  "fixture_dependent_historical_tests": "Engram/page-cache/async and decode-balance need excluded model data/manifests; full fixture-dependent invocation could not run in the sanitized checkout."
+}
