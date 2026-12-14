@@ -1,0 +1,322 @@
+[
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/simulation-summary.json",
+    "path": "engineering/acceptance-fidelity/simulation-summary.json",
+    "original_sha256": "6048a764779fe4d81d67751382b0ecf6d1729ac213b0c587e874c45090288bf0",
+    "published_sha256": "6048a764779fe4d81d67751382b0ecf6d1729ac213b0c587e874c45090288bf0",
+    "bytes": 11373,
+    "sanitized": false,
+    "source_mtime_ns": 1797287827620743304
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/controlled_replay.py",
+    "path": "engineering/acceptance-fidelity/controlled_replay.py",
+    "original_sha256": "ac4b089fe5ba1e204b1de938738098f62fde4d8399b461e94a1b1e48bf8eacde",
+    "published_sha256": "8a1f2ef191692989338cb5241ee1ed9519f600ddd3bf834ed4af37ed1ddce817",
+    "bytes": 10787,
+    "sanitized": true,
+    "source_mtime_ns": 1797282966933596375
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/anchor_selection.py",
+    "path": "engineering/acceptance-fidelity/anchor_selection.py",
+    "original_sha256": "64829be359f6fdf24cc10513906d57046e11a3342262ec50aa03cf43e997c646",
+    "published_sha256": "64829be359f6fdf24cc10513906d57046e11a3342262ec50aa03cf43e997c646",
+    "bytes": 6616,
+    "sanitized": false,
+    "source_mtime_ns": 1797285228300446977
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/simulate_p00.py",
+    "path": "engineering/acceptance-fidelity/simulate_p00.py",
+    "original_sha256": "931008b829f1913409c4da52858022cd0bf67c931e5b5f3a9db47324bb68b451",
+    "published_sha256": "931008b829f1913409c4da52858022cd0bf67c931e5b5f3a9db47324bb68b451",
+    "bytes": 4097,
+    "sanitized": false,
+    "source_mtime_ns": 1797283774721680552
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/final-validation.json",
+    "path": "engineering/acceptance-fidelity/final-validation.json",
+    "original_sha256": "4558f5ef9cc3bc98a3d3e6d6660e8a1c52e477ca15036e682995881a5755fe8e",
+    "published_sha256": "4558f5ef9cc3bc98a3d3e6d6660e8a1c52e477ca15036e682995881a5755fe8e",
+    "bytes": 2368,
+    "sanitized": false,
+    "source_mtime_ns": 1797288015560862193
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/summarize_simulation.py",
+    "path": "engineering/acceptance-fidelity/summarize_simulation.py",
+    "original_sha256": "f0ebc47f16a1d7cad652d1996f96b6d378d8a2a9a634094893539ddf99f5c343",
+    "published_sha256": "f0ebc47f16a1d7cad652d1996f96b6d378d8a2a9a634094893539ddf99f5c343",
+    "bytes": 1826,
+    "sanitized": false,
+    "source_mtime_ns": 1797287480874762168
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/validate_final.py",
+    "path": "engineering/acceptance-fidelity/validate_final.py",
+    "original_sha256": "5ba2caea34d115ae8a9793fd12f68b05f3102b606919a1710f3e4b119eb1da7e",
+    "published_sha256": "5ba2caea34d115ae8a9793fd12f68b05f3102b606919a1710f3e4b119eb1da7e",
+    "bytes": 4778,
+    "sanitized": false,
+    "source_mtime_ns": 1797288002801703360
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/correction_controls.py",
+    "path": "engineering/acceptance-fidelity/correction_controls.py",
+    "original_sha256": "f7773823ce8f76723d8d6a6e1c19bcb805d9cb5c9bdddeb61020c30c10319ccb",
+    "published_sha256": "f7773823ce8f76723d8d6a6e1c19bcb805d9cb5c9bdddeb61020c30c10319ccb",
+    "bytes": 4372,
+    "sanitized": false,
+    "source_mtime_ns": 1797283900448744295
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/check_live_authority.py",
+    "path": "engineering/acceptance-fidelity/check_live_authority.py",
+    "original_sha256": "ec87d17e2a8f30a02be0826c90a57645f2ed0c7dc8b485907c8f45b4159f6927",
+    "published_sha256": "ec87d17e2a8f30a02be0826c90a57645f2ed0c7dc8b485907c8f45b4159f6927",
+    "bytes": 2189,
+    "sanitized": false,
+    "source_mtime_ns": 1797283832686735172
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/methodology_eval.py",
+    "path": "engineering/acceptance-fidelity/methodology_eval.py",
+    "original_sha256": "de195b89163dcf41a052881b4ae1d654d8f08a70070482a5173a57d95eac24e1",
+    "published_sha256": "de195b89163dcf41a052881b4ae1d654d8f08a70070482a5173a57d95eac24e1",
+    "bytes": 3771,
+    "sanitized": false,
+    "source_mtime_ns": 1797285778214264308
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/summarize_results.py",
+    "path": "engineering/acceptance-fidelity/summarize_results.py",
+    "original_sha256": "e289b79b4d1b80bfaa3cd78058c0fe58815fbd5ffe35c209772ef9916bea467a",
+    "published_sha256": "e289b79b4d1b80bfaa3cd78058c0fe58815fbd5ffe35c209772ef9916bea467a",
+    "bytes": 2286,
+    "sanitized": false,
+    "source_mtime_ns": 1797284820340710338
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/gpu_projection_repro.py",
+    "path": "engineering/acceptance-fidelity/gpu_projection_repro.py",
+    "original_sha256": "c9cf500ee9c15b002601225a3e13dc48fa300e6158ce398232d46c599f318294",
+    "published_sha256": "5de56ebe29c103bf0b8de847e4312b6d369f2c8a93b2fa2baae27bdbf3c7c2f8",
+    "bytes": 3041,
+    "sanitized": true,
+    "source_mtime_ns": 1797282949849764362
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/test_replay_tools.py",
+    "path": "engineering/acceptance-fidelity/test_replay_tools.py",
+    "original_sha256": "642ea13f0284974a8f1e439f6616abefd9b146e34021470ec1cc29f8101fb2ed",
+    "published_sha256": "642ea13f0284974a8f1e439f6616abefd9b146e34021470ec1cc29f8101fb2ed",
+    "bytes": 5025,
+    "sanitized": false,
+    "source_mtime_ns": 1797286097820262522
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/DFLY2-ACCEPTANCE-FIDELITY.md",
+    "path": "engineering/acceptance-fidelity/DFLY2-ACCEPTANCE-FIDELITY.md",
+    "original_sha256": "9a778a3d0b1afb84ec583ae140b56d1f8558c448b9f159b140478725f9ef0d8b",
+    "published_sha256": "1eaa02bfd8d622db028648375af8cc776441044365c2328b9aae33d638972c05",
+    "bytes": 25111,
+    "sanitized": true,
+    "source_mtime_ns": 1797287980657820484
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/fp8_format_substitution.py",
+    "path": "engineering/acceptance-fidelity/fp8_format_substitution.py",
+    "original_sha256": "b65b675200c03eeb7943b62f3012cc971d86d0f7c089619095073f4d53023977",
+    "published_sha256": "b65b675200c03eeb7943b62f3012cc971d86d0f7c089619095073f4d53023977",
+    "bytes": 8975,
+    "sanitized": false,
+    "source_mtime_ns": 1797286351477684665
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/head_cpu_control.py",
+    "path": "engineering/acceptance-fidelity/head_cpu_control.py",
+    "original_sha256": "be5eb472fe11e4a00826c24321ad47e77f7a86d5efe77492cba267dd06bae590",
+    "published_sha256": "be5eb472fe11e4a00826c24321ad47e77f7a86d5efe77492cba267dd06bae590",
+    "bytes": 2207,
+    "sanitized": false,
+    "source_mtime_ns": 1797284213014205831
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/test_autoregressive_scorer.py",
+    "path": "engineering/acceptance-fidelity/test_autoregressive_scorer.py",
+    "original_sha256": "46989f268f2f97f478cebbfd7bd37dde39d58b6eea1b3201ea74763b3cee5f7e",
+    "published_sha256": "46989f268f2f97f478cebbfd7bd37dde39d58b6eea1b3201ea74763b3cee5f7e",
+    "bytes": 4034,
+    "sanitized": false,
+    "source_mtime_ns": 1797283051269785837
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/fidelity/autoregressive_scorer.py",
+    "path": "engineering/acceptance-fidelity/autoregressive_scorer.py",
+    "original_sha256": "1a7a90664c28404e0b7ae1f9a11373aec3133082dcf89d37fe3740efde9e299c",
+    "published_sha256": "b2adee5d50b31724d4021007929100ecd0111634eece9388f2c2c541ae69a0e2",
+    "bytes": 21875,
+    "sanitized": true,
+    "source_mtime_ns": 1797285778213264314
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/MAIN_SHA",
+    "path": "engineering/acceptance-fidelity/upstream-reference/MAIN_SHA",
+    "original_sha256": "8d5efcc2778fef286436e136306a2640841cea361009894b66b5e8ca75a9ec52",
+    "published_sha256": "8d5efcc2778fef286436e136306a2640841cea361009894b66b5e8ca75a9ec52",
+    "bytes": 41,
+    "sanitized": false,
+    "source_mtime_ns": 1797145622263012145
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/v1/worker/gpu/spec_decode/speculator_config.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/v1/worker/gpu/spec_decode/speculator_config.py",
+    "original_sha256": "4a88c9098c3d67104c9bd7b17d4f9c05a3545ada6f31562f70ec6d8771399983",
+    "published_sha256": "4a88c9098c3d67104c9bd7b17d4f9c05a3545ada6f31562f70ec6d8771399983",
+    "bytes": 22982,
+    "sanitized": false,
+    "source_mtime_ns": 1797145626601706620
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/v1/worker/gpu/spec_decode/dfly/config.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/v1/worker/gpu/spec_decode/dfly/config.py",
+    "original_sha256": "8b97a2e4c0e99796c86e140ab06729975b14ac56fee28f3bd9420e6d0e0b1b62",
+    "published_sha256": "8b97a2e4c0e99796c86e140ab06729975b14ac56fee28f3bd9420e6d0e0b1b62",
+    "bytes": 2719,
+    "sanitized": false,
+    "source_mtime_ns": 1797145625277716930
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4_flash/dfly_config.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4_flash/dfly_config.py",
+    "original_sha256": "76412cae062cf68b3e0f03e30840e9df13ee7b9c9bbaab1139ec3d2efa1dc9b3",
+    "published_sha256": "76412cae062cf68b3e0f03e30840e9df13ee7b9c9bbaab1139ec3d2efa1dc9b3",
+    "bytes": 2751,
+    "sanitized": false,
+    "source_mtime_ns": 1797145627308701115
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4/dfly_config.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4/dfly_config.py",
+    "original_sha256": "01c45db0b792eaa83342c6d59cfbeb277039877ce26afa6c87c3c098402a2da2",
+    "published_sha256": "01c45db0b792eaa83342c6d59cfbeb277039877ce26afa6c87c3c098402a2da2",
+    "bytes": 14798,
+    "sanitized": false,
+    "source_mtime_ns": 1797145624937719579
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4/common/dfly_inputs.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4/common/dfly_inputs.py",
+    "original_sha256": "e39c150edcf01bccbad5f50cb379f9a08ee4c8b25e2a9fb4c0adfffdd55f805b",
+    "published_sha256": "e39c150edcf01bccbad5f50cb379f9a08ee4c8b25e2a9fb4c0adfffdd55f805b",
+    "bytes": 11410,
+    "sanitized": false,
+    "source_mtime_ns": 1797145623803728413
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4/common/dfly_target_reuse.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4/common/dfly_target_reuse.py",
+    "original_sha256": "3808bc935120ff86d1a0e40466064b4dc2a5069bb05704a452c1d2c1b1b33e07",
+    "published_sha256": "3808bc935120ff86d1a0e40466064b4dc2a5069bb05704a452c1d2c1b1b33e07",
+    "bytes": 7884,
+    "sanitized": false,
+    "source_mtime_ns": 1797145624551722586
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4/common/dfly_speculator.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4/common/dfly_speculator.py",
+    "original_sha256": "4e8226910364e0a9a145935c7491ac5691cee2f67a5ddb653a6e5a9ac6070618",
+    "published_sha256": "4e8226910364e0a9a145935c7491ac5691cee2f67a5ddb653a6e5a9ac6070618",
+    "bytes": 24676,
+    "sanitized": false,
+    "source_mtime_ns": 1797145624175725515
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4/amd/dfly.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4/amd/dfly.py",
+    "original_sha256": "f4327b9438e787cd7cfa2813c39d7188c97ffbad33beb64041dc5a68fa4ca231",
+    "published_sha256": "f4327b9438e787cd7cfa2813c39d7188c97ffbad33beb64041dc5a68fa4ca231",
+    "bytes": 21765,
+    "sanitized": false,
+    "source_mtime_ns": 1797145622936735169
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4/amd/model.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4/amd/model.py",
+    "original_sha256": "e231c72c239130d5f1717521e0c3cfd6be5cee96ef2868a585241d2bce084148",
+    "published_sha256": "e231c72c239130d5f1717521e0c3cfd6be5cee96ef2868a585241d2bce084148",
+    "bytes": 29016,
+    "sanitized": false,
+    "source_mtime_ns": 1797145625899712086
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4/amd/dfly_speculator.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4/amd/dfly_speculator.py",
+    "original_sha256": "4a301fc7ad3ff6d04657ac50be185ba755469e782c119d4cc12a7a68f3111711",
+    "published_sha256": "4a301fc7ad3ff6d04657ac50be185ba755469e782c119d4cc12a7a68f3111711",
+    "bytes": 477,
+    "sanitized": false,
+    "source_mtime_ns": 1797145623484730899
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/vllm/models/hy_v4/amd/aiter_mla_sparse.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/vllm/models/hy_v4/amd/aiter_mla_sparse.py",
+    "original_sha256": "2a803066b399ba09b39d310099ec4153354eab28af4be7c2c3a185374bc3b68a",
+    "published_sha256": "2a803066b399ba09b39d310099ec4153354eab28af4be7c2c3a185374bc3b68a",
+    "bytes": 4932,
+    "sanitized": false,
+    "source_mtime_ns": 1797145626237709454
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/docs/features/speculative_decoding/dfly.md",
+    "path": "engineering/acceptance-fidelity/upstream-reference/docs/features/speculative_decoding/dfly.md",
+    "original_sha256": "3e253d00a82336af0e1c810028e1adf9556dc18211478258f57a4f609f2e9097",
+    "published_sha256": "3e253d00a82336af0e1c810028e1adf9556dc18211478258f57a4f609f2e9097",
+    "bytes": 3790,
+    "sanitized": false,
+    "source_mtime_ns": 1797145622591737858
+  },
+  {
+    "group": "fidelity",
+    "source": "/opt/deepseek-v41/dfly2-data/upstream-ref/tests/v1/spec_decode/test_dfly_prepare_inputs.py",
+    "path": "engineering/acceptance-fidelity/upstream-reference/tests/v1/spec_decode/test_dfly_prepare_inputs.py",
+    "original_sha256": "c5eaeedec8994d156a7cfb1023eb86db02036b5db37f260775d223d263b22f69",
+    "published_sha256": "c5eaeedec8994d156a7cfb1023eb86db02036b5db37f260775d223d263b22f69",
+    "bytes": 13297,
+    "sanitized": false,
+    "source_mtime_ns": 1797145626966703778
+  }
+]

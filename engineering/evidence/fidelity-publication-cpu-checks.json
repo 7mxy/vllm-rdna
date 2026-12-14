@@ -1,0 +1,9 @@
+{
+  "tests_run": 15,
+  "passed": 15,
+  "failed": 0,
+  "syntax": "PASS",
+  "source_hashes_verified": 922,
+  "gpu_execution": false,
+  "receipt_scope": "Existing source-only synthetic regression suites. Historical model replay receipts are retained separately and not rerun by publication."
+}

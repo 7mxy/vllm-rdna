@@ -1,4 +1,4 @@
-> **Experimental DFly2 branch.** See [publication notes](engineering/dfly2-lab/PUBLICATION.md), [latest measured campaign](engineering/dfly2-lab/dfly2/ASTRA-NEXT.md) and [latest CPU continuation](engineering/dfly2-lab/dfly2/QWEN-NEXT-RESULTS.md). Production continues to use DSpark on `main`.
+> **Acceptance-fidelity research branch.** See the [final report](engineering/acceptance-fidelity/DFLY2-ACCEPTANCE-FIDELITY.md) and [aggregate receipts](engineering/evidence/acceptance-fidelity-aggregate.json). This research does not replace production DSpark.
 
 # DeepSeek V4.1 Flash on four AMD Radeon PRO V620 GPUs
 

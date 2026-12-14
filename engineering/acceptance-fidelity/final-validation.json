@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "regression_tests": 15,
+  "matched_captures": 6,
+  "common_anchors": 395,
+  "depths": [
+    1,
+    3,
+    5
+  ],
+  "simulation_cases": 6,
+  "syntax_checked_python_files": 14,
+  "sha256": {
+    "DFLY2-ACCEPTANCE-FIDELITY.md": "9a778a3d0b1afb84ec583ae140b56d1f8558c448b9f159b140478725f9ef0d8b",
+    "anchor_selection.py": "64829be359f6fdf24cc10513906d57046e11a3342262ec50aa03cf43e997c646",
+    "autoregressive_scorer.py": "1a7a90664c28404e0b7ae1f9a11373aec3133082dcf89d37fe3740efde9e299c",
+    "check_live_authority.py": "ec87d17e2a8f30a02be0826c90a57645f2ed0c7dc8b485907c8f45b4159f6927",
+    "controlled_replay.py": "ac4b089fe5ba1e204b1de938738098f62fde4d8399b461e94a1b1e48bf8eacde",
+    "correction-controls.json": "2417c18e1bdc542e07f6f129071df46c7200da6d09a8dc1cdf52d2a9506616fc",
+    "correction_controls.py": "f7773823ce8f76723d8d6a6e1c19bcb805d9cb5c9bdddeb61020c30c10319ccb",
+    "gpu_projection_repro.py": "c9cf500ee9c15b002601225a3e13dc48fa300e6158ce398232d46c599f318294",
+    "head-cpu-control.json": "aed74241d9037b95dce7866676beb478c009ad57c94fc93dfbfb76a2a089aafc",
+    "head_cpu_control.py": "be5eb472fe11e4a00826c24321ad47e77f7a86d5efe77492cba267dd06bae590",
+    "live-authority.json": "4f2debed941da5b8378c2f7c22b472f1154d9c832d2ba53cfd16b4b530e1afe0",
+    "matched-live-replay.json": "e05d3b2f0b09122a1a8734078889b2889b611a02c797462fa8c57de069fb833c",
+    "methodology_eval.py": "de195b89163dcf41a052881b4ae1d654d8f08a70070482a5173a57d95eac24e1",
+    "p00-anchor-policies.json": "b658c8790280917079f89d2980cfe905d851810d4b9d5f5a2f90289932310944",
+    "p00-greedy-simulation.json": "526eb74cd2fa69136e6fe9e958972aa930e71afac97bb574fd112683e7b470bf",
+    "short-anchor-14.json": "9b66b64a5b0fe95c4ec7a4628656cd5ed67da30c5689d93d636aea98247a561c",
+    "simulate_p00.py": "931008b829f1913409c4da52858022cd0bf67c931e5b5f3a9db47324bb68b451",
+    "summarize_results.py": "e289b79b4d1b80bfaa3cd78058c0fe58815fbd5ffe35c209772ef9916bea467a",
+    "summarize_simulation.py": "f0ebc47f16a1d7cad652d1996f96b6d378d8a2a9a634094893539ddf99f5c343",
+    "test_autoregressive_scorer.py": "46989f268f2f97f478cebbfd7bd37dde39d58b6eea1b3201ea74763b3cee5f7e",
+    "test_replay_tools.py": "642ea13f0284974a8f1e439f6616abefd9b146e34021470ec1cc29f8101fb2ed",
+    "validate_final.py": "5ba2caea34d115ae8a9793fd12f68b05f3102b606919a1710f3e4b119eb1da7e"
+  }
+}
