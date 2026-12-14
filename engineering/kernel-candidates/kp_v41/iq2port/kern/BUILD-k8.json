@@ -1,0 +1,6 @@
+{
+  "tag": "k8",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k8/kp_iq_k8.so",
+  "sha256": "9b92d210d6e8a59e728e04590502f1986a40c14587e52720840c5c3d253b5f25",
+  "src_sha256": "319a6d30b03561a75b6de9eea07c73e888aed8180acda643870e98b0048c1636"
+}

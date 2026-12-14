@@ -1,0 +1,6 @@
+{
+  "tag": "g4",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/gemv/build/g4/kp_gemv_g4.so",
+  "sha256": "d879f6f7886a043b0beb8a193de01a9c4ea4386c3f5bceb8fcf1d484ae790636",
+  "src_sha256": "37620d5e251c5ba08990d3e201f90c09d0bb8409a3ad4950fb283fa255f25852"
+}

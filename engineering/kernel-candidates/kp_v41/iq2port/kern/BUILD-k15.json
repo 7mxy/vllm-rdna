@@ -1,0 +1,6 @@
+{
+  "tag": "k15",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k15/kp_iq_k15.so",
+  "sha256": "df999a182ff2babd1855bd8de1a347229d705f58dff881225bb6a8f10698c41f",
+  "src_sha256": "0d6dd8ad157004c38eedca0dce4cf654b3f8ad59bdc3ecdd7b8ba3da99873c0a"
+}

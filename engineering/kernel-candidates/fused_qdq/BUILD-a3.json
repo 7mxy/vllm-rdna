@@ -1,0 +1,22 @@
+{
+  "attempt": "3",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_hip": "7.16.26385",
+  "source_sha256": "9140cf0ce71eb6edb4b6c742e531d6bc7ffbb3ffa4f73cf6a662aa99033e2aed",
+  "flags": [
+    "-O3",
+    "-std=c++17"
+  ],
+  "common_flags": [
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-DUSE_ROCM=1",
+    "-DHIPBLAS_V2",
+    "-fPIC",
+    "-DCUDA_HAS_FP16=1",
+    "-D__HIP_NO_HALF_OPERATORS__=1",
+    "-D__HIP_NO_HALF_CONVERSIONS__=1",
+    "-DHIP_ENABLE_WARP_SYNC_BUILTINS=1"
+  ],
+  "library": "/opt/deepseek-v41/kernels/fused_qdq/build/a3/kp_fused_qdq_a3.so",
+  "library_sha256": "eee1536667341c9fb39ec706e4a45bec91da9d952662341ba2fff69e9c52f599"
+}

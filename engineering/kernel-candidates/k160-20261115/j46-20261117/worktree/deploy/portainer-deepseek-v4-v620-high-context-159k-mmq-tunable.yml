@@ -1,0 +1,83 @@
+# Status: measured experimental candidate on 2026-08-12.
+#
+# Goal: high-context/high-prefill test lane using the RDNA2 routed-MoE MMQ
+# runtime tuning patch. This does not replace the request-proven 159k stack.
+#
+# Baseline to beat:
+#   deploy/portainer-deepseek-v4-v620-high-context-159k.yml
+#   162816 context, 6724 prompt / 32 generated:
+#   174.56 tok/s prefill, 7.90 tok/s decode
+#
+# Best sweep result:
+#   GGML_CUDA_MMQ_MOE_NCOLS_SCALE=2
+#   176.77 tok/s prefill, 7.86 tok/s decode, 3-run average
+#
+# Tuning knobs:
+#   GGML_CUDA_MMQ_MOE_NCOLS_SCALE=2 is the current high-context candidate.
+#   SCALE=1 keeps promoted default behavior.
+#   MIN=64 and DISABLE=1 were slower in the first sweep.
+#   Set GGML_CUDA_MMQ_MOE_NCOLS_DISABLE=1 to verify the picker is the variable.
+services:
+  deepseek-v4-v620-high-context-159k-mmq-tunable:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-rdna2mmq-tunable-20260812
+    container_name: deepseek-v4-v620-high-context-159k-mmq-tunable
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_CUDA_DISABLE_GRAPHS: "1"
+      GGML_CUDA_MMQ_MOE_NCOLS_SCALE: "2"
+      GGML_CUDA_MMQ_MOE_NCOLS_MIN: "0"
+      GGML_CUDA_MMQ_MOE_NCOLS_FORCE: "0"
+      GGML_CUDA_MMQ_MOE_NCOLS_DISABLE: "0"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18193:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "162816"
+      - -ngl
+      - "42"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

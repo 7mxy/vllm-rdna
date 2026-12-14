@@ -1,0 +1,8 @@
+{
+  "library": "/opt/deepseek-v41/kernels/k160-20261115/build-dense-pair-a1/kp_dense_pair_a1.so",
+  "source_sha256": "2720e5cd71d24f320e9a89de70db87237999d04db89410a876da35ff33b90002",
+  "library_sha256": "f60d4f0a55a0ba6ef8898c2a8992652adb2bcd3274f1d84836b03cc13a8e7a1f",
+  "torch": "2.13.0+rocm10.1.0",
+  "hip": "7.16.26385",
+  "status": "Experimental only; not integrated or numerically/performance qualified."
+}

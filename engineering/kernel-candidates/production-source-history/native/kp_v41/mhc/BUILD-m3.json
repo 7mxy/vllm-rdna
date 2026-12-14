@@ -1,0 +1,6 @@
+{
+  "tag": "m3",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/mhc/build/m3/kp_mhc_m3.so",
+  "sha256": "fa08721de31ed4d7d3ff3628886643d3ce090a4f0291b6ecae43cd675e80464b",
+  "src_sha256": "0f912d00fdb66f9577f064c41501a81faa4669c4c8fff95418e75eb0a3bc4e15"
+}

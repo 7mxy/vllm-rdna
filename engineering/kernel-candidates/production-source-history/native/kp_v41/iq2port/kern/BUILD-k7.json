@@ -1,0 +1,6 @@
+{
+  "tag": "k7",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k7/kp_iq_k7.so",
+  "sha256": "6965fea32e8eb4efa25c14fcab9d501be101a4903ae74ffe86f18098011796ff",
+  "src_sha256": "2c8bb5d0538e01474641465e8e395c23a1ad64857d76759228b29fcf3961ca25"
+}

@@ -1,0 +1,6 @@
+{
+  "tag": "x1",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/idxk/build/x1/kp_idx_x1.so",
+  "sha256": "aa218b06ab92331eb873fb9600bdee4aef30d7758244f25abe2d109887152382",
+  "src_sha256": "8b905f50f7082b9c4776d2112929603b3629450428e22d97b76f78cd73dda11d"
+}

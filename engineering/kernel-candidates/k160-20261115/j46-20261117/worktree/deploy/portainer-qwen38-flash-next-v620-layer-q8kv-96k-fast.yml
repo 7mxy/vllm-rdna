@@ -1,0 +1,79 @@
+# Qwen3.8 Flash Next / V620 / llama.cpp-rdna2 PR29
+#
+# Recommended balanced long-context profile from 2026-08-29 testing.
+# Uses NVMe-mounted patched binaries, not a rebuilt Docker image.
+#
+# Measured with the same command shape:
+# - 66,429 prompt tokens: 380.62 tok/s prefill
+# - 128 generated tokens: 13.75 tok/s decode
+#
+# Caveat: current Qwen4Exp GGUF/OpenAI-chat output path still emits stray
+# leading tokens in short probes. Treat as experimental for quality-sensitive
+# bug hunting until the template/output bug is fixed.
+
+services:
+  qwen38-flash-next-v620-q8kv-96k:
+    image: ghcr.io/ggml-org/llama.cpp:server-rocm-b10573
+    pull_policy: never
+    container_name: qwen38-flash-next-v620-q8kv-96k
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      HSA_NO_SCRATCH_RECLAIM: "1"
+      GGML_HIP_RDNA2_AUTO: "1"
+      GGML_HIP_SAFE_STATE_IO: "1"
+      GGML_TP_SHARDED_OUTPUT: "1"
+      GGML_HIP_SAFE_SET_ROWS_BOUNDS: "1"
+    volumes:
+      - /opt/deepseek-v41/archive:/opt/deepseek-v41/archive:ro
+    ports:
+      - "8095:8080"
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "2"
+    command:
+      - /bin/bash
+      - -lc
+      - >
+        export LD_LIBRARY_PATH=/opt/deepseek-v41/archive/framework-src/llama.cpp-rdna2-edwin-pr29/build-qwenflash-setrows/bin:$$LD_LIBRARY_PATH;
+        exec /opt/deepseek-v41/archive/framework-src/llama.cpp-rdna2-edwin-pr29/build-qwenflash-setrows/bin/llama-server
+        -m /opt/deepseek-v41/archive/active-models/Qwen3.8-Flash-Next-GGUF/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
+        -ngl 999
+        -sm layer
+        -ts 11/11/11/15
+        -dev ROCm0,ROCm1,ROCm2,ROCm3
+        -fa on
+        -lm none
+        -b 2048
+        -ub 512
+        -ctk q8_0
+        -ctv q8_0
+        -c 98304
+        --ctx-checkpoints 0
+        --parallel 1
+        --host 0.0.0.0
+        --port 8080
+        --slots
+        --metrics
+        --no-cache-prompt
+        --no-cache-idle-slots
+        --slot-prompt-similarity 0.0
+        --reasoning off
+        --reasoning-format none
+        --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 4m

@@ -1,0 +1,70 @@
+# Status: request-proven on 2026-08-11.
+#
+# Practical 200k profile. ngl42 is too tight:
+#   - 204800/q4/ngl42/no-graphs failed scheduler reserve by 201.52 MiB on GPU0.
+#   - 204800/q4/ngl42 with -b 256 -ub 64 loaded, then crashed on first matmul
+#     with CUBLAS_STATUS_INTERNAL_ERROR.
+# The stable choice is ngl41 with q4_0 KV and normal HIP graphs.
+#
+# Request-proven result:
+#   204800 context, 6724 prompt / 32 generated:
+#   134.58 tok/s prefill, 10.08 tok/s decode
+services:
+  deepseek-v4-v620-high-context-200k:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-pr26490-dpp-dsparkcap-rollback-rdna2mmq-20260809
+    container_name: deepseek-v4-v620-high-context-200k
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18189:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "204800"
+      - -ngl
+      - "41"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

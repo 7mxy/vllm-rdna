@@ -1,0 +1,79 @@
+# Status: experimental, tested on 2026-08-20.
+#
+# 96k q4-KV tensor profile with capped internal HIP direct-P2P AllReduce.
+#
+# Measured with Q3_K_XL, HIP TOPK enabled, MMQ scale1:
+#   6724 / 32, 3-run average: 217.38 tok/s prefill, 8.46 tok/s decode
+#   20172 / 8:                208.15 tok/s prefill, 8.78 tok/s decode
+#   67240 / 8:                178.72 tok/s prefill, 7.92 tok/s decode
+#   87412 / 32:               166.43 tok/s prefill, 6.37 tok/s decode
+#
+# Read:
+#   - Small 16-64 KiB reductions use direct P2P.
+#   - Large 2 MiB prefill reductions are gated back to the normal fallback path.
+#   - This is a slight prefill experiment, not the default service profile,
+#     because near-full 96k decode is worse than the graphgate stack.
+services:
+  deepseek-v4-v620-hiptopk-96k-q4kv-internal-p2p:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-collectives-hiptopk-20260820
+    container_name: deepseek-v4-v620-hiptopk-96k-q4kv-internal-p2p
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_HIP_TOPK_LARGE: "1"
+      GGML_CUDA_MMQ_MOE_NCOLS_SCALE: "1"
+      GGML_CUDA_ALLREDUCE: internal
+      GGML_AR_HIP_MAXSIZE: "524288"
+      GGML_CUDA_DISABLE_GRAPHS: "1"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18198:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "98304"
+      - -ngl
+      - "42"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

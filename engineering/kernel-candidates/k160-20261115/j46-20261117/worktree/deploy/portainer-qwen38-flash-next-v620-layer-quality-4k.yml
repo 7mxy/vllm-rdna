@@ -1,0 +1,73 @@
+# Qwen3.8-Flash-Next / Qwen4Exp quality-safe V620 llama.cpp profile.
+#
+# Status: 2026-08-28
+# - Coherent output sanity passed.
+# - Benchmarked layer split, F16 KV, no draft:
+#     pp4096: 384.79 tok/s
+#     tg32:   27.43 tok/s
+# - Higher prompt tests currently fault in the QSA/indexer path:
+#     pp5632 passes, pp6144 faults.
+# - This stack deliberately caps context at 4096 so it fails cleanly instead of
+#   crashing the GPU or using the unsafe force-dense diagnostic path.
+#
+# Do not add:
+# - GGML_QWEN4EXP_FORCE_DENSE_PREFILL=1
+# - local Q4_K_M MTP draft for production
+#
+# When the QSA fault is fixed, retest 32k/64k/128k before raising --ctx-size.
+
+services:
+  qwen38-flash-next-v620-layer-quality-4k:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-bughunt-radix-dspark-128k-latest
+    pull_policy: never
+    container_name: qwen38-flash-next-v620-layer-quality-4k
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      HSA_NO_SCRATCH_RECLAIM: "1"
+      GGML_HIP_RDNA2_AUTO: "1"
+      GGML_HIP_SAFE_STATE_IO: "1"
+      GGML_TP_SHARDED_OUTPUT: "1"
+    volumes:
+      - /opt/deepseek-v41/archive:/opt/deepseek-v41/archive:ro
+    ports:
+      - "8095:8080"
+    entrypoint:
+      - /bin/bash
+      - -lc
+    command:
+      - |
+        export LD_LIBRARY_PATH=/opt/deepseek-v41/archive/framework-src/llama.cpp-rdna2-edwin-pr29/build-qwenflash/bin:$${LD_LIBRARY_PATH}
+        exec /opt/deepseek-v41/archive/framework-src/llama.cpp-rdna2-edwin-pr29/build-qwenflash/bin/llama-server \
+          -m /opt/deepseek-v41/archive/active-models/Qwen3.8-Flash-Next-GGUF/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
+          -ngl all \
+          --split-mode layer \
+          --tensor-split 11,11,11,15 \
+          --device ROCm0,ROCm1,ROCm2,ROCm3 \
+          --flash-attn on \
+          --ctx-size 4096 \
+          --batch-size 2048 \
+          --ubatch-size 512 \
+          --cache-type-k f16 \
+          --cache-type-v f16 \
+          --parallel 1 \
+          --host 0.0.0.0 \
+          --port 8080 \
+          --no-warmup \
+          --metrics \
+          --reasoning off \
+          --reasoning-budget 0
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 20
+      start_period: 8m

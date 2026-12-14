@@ -1,0 +1,67 @@
+# Status: smoke-proven on 2026-08-14.
+#
+# Tensor+DSpark one-stack with the HIP TOP_K gate enabled.
+# Measured with 6724 prompt tokens / 128 generated tokens:
+#   Prefill: 148.72 tok/s
+#   Decode:  19.13 tok/s
+#   Draft:   105/105 accepted
+#
+# 64k and 96k tensor+DSpark variants failed to load on V620 due VRAM
+# allocation misses, so keep this profile at 32k unless ngl/context is retuned.
+services:
+  deepseek-v4-v620-dspark1stack-32k-hiptopk:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-dspark1stack-hiptopk-20260814
+    container_name: deepseek-v4-v620-dspark1stack-32k-hiptopk
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_CUDA_DISABLE_GRAPHS: "1"
+      GGML_HIP_TOPK_LARGE: "1"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/dspark:/draft:ro
+    ports:
+      - "18180:8080"
+    entrypoint:
+      - /bin/bash
+      - -lc
+    command:
+      - |
+        set -euo pipefail
+        exec /opt/llama.cpp/build/bin/llama-server \
+          -m /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf \
+          --model-draft /draft/dspark-DeepSeek-V4-Flash-0731-Q8_0.gguf \
+          --host 0.0.0.0 \
+          --port 8080 \
+          -c 32768 \
+          -ngl 42 \
+          -fa on \
+          -b 512 \
+          -ub 128 \
+          -sm tensor \
+          -ts 1,1,1,1 \
+          --parallel 1 \
+          --slots \
+          --load-mode none \
+          --fit off \
+          --no-warmup \
+          --spec-type draft-dspark \
+          --spec-draft-n-max 5 \
+          --spec-draft-ngl 0 \
+          --override-tensor-draft '.*=CPU' \
+          --no-spec-draft-backend-sampling
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

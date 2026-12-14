@@ -1,0 +1,6 @@
+{
+  "tag": "k18",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k18/kp_iq_k18.so",
+  "sha256": "f343dbcc905a9412f1572d4f9d5f329e0408b9f92bfbc596bf3c25243138259f",
+  "src_sha256": "7476f50caf97c5fd94e1e9a17c50d4d16da38fe576f17b09eb0f81963ebca11f"
+}

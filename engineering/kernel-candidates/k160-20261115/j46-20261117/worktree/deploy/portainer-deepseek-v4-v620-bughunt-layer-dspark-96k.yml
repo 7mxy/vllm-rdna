@@ -1,0 +1,91 @@
+# Status: retested on 2026-08-20.
+#
+# Best current interactive bug-hunting profile.
+#
+# Measured with 6724 prompt tokens / 128 generated tokens:
+#   Prefill: 134.96 tok/s
+#   Decode:  28.51 tok/s
+#   Draft:   105/105 accepted, mean len 6.00
+#
+# This is intentionally layer split plus DSpark CPU draft. It gives up some
+# tensor-split prefill to keep decode near the 27-28 tok/s lane at 96k context.
+#
+# Watch item:
+#   llama.cpp #27155 reports a DeepSeek V4 Flash + DSpark VRAM leak of about
+#   10 MB/request on CUDA. Run scripts/soak-dspark-vram-leak.sh before trusting
+#   this stack unattended for long bug-hunting sessions.
+services:
+  deepseek-v4-v620-bughunt-layer-dspark-96k:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-pr26490-dpp-dsparkcap-rollback-rdna2mmq-20260809
+    container_name: deepseek-v4-v620-bughunt-layer-dspark-96k
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/dspark:/draft:ro
+    ports:
+      - "18191:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --model-draft
+      - /draft/dspark-DeepSeek-V4-Flash-0731-Q8_0.gguf
+      - --spec-type
+      - draft-dspark
+      - --spec-draft-n-max
+      - "5"
+      - --spec-draft-ngl
+      - "0"
+      - --spec-draft-device
+      - none
+      - --override-tensor-draft
+      - ".*=CPU"
+      - --no-spec-draft-backend-sampling
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "98304"
+      - -ngl
+      - "44"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - layer
+      - -ts
+      - 10,11,10,13
+      - -ot
+      - "output\\.weight=CPU,blk\\.9\\.ffn_down.*=ROCm1,blk\\.20\\.ffn_(gate|up|gate_up|down).*=ROCm2,blk\\.30\\.ffn_(gate|gate_up|down).*=ROCm3,blk\\.40\\.ffn_down.*=CPU,blk\\.41\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU,blk\\.42\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU,blk\\.43\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU"
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

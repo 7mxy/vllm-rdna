@@ -1,0 +1,6 @@
+{
+  "tag": "k13",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k13/kp_iq_k13.so",
+  "sha256": "1fbd2ed698c71b856affae627e11d0b72465eef51ee6f58bc4cbe8f4d385ee34",
+  "src_sha256": "8209c937f2597a996fe36b8f1879498e10c80715e457bbdfd4f71034ce8b55a1"
+}

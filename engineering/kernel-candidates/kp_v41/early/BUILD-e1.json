@@ -1,0 +1,6 @@
+{
+  "tag": "e1",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/early/build/e1/kp_early_e1.so",
+  "sha256": "ea2d3356480092b4c66b2c17126137c4862bb08595976f856518995071dbf986",
+  "src_sha256": "131160a5b0ab06ad0dceb6e30f268126c21a4ad73816c44a8f4d7df995ee779d"
+}

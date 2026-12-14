@@ -1,0 +1,74 @@
+# Status: experimental long-prefill candidate on 2026-08-14.
+#
+# Measured on 4x V620 with DeepSeek V4 Flash 0731 Q3_K_XL:
+#   20,172 prompt tokens: 204.93 tok/s prefill
+#   67,240 prompt tokens: 177.83 tok/s prefill
+#   Near-full 96k prompt: segfaulted after reaching 87,040 prompt tokens.
+#   0042 size_t indexing and 0043 TOP_K row-cap diagnostics did not move the
+#   crash; a 159k graph-off variant completed the same 94,136-token prompt at
+#   161.40 tok/s prefill.
+#
+# This is the high-context tensor-prefill lane, not the DSpark decode lane.
+# Keep this exact 96k graph-enabled profile as a crash-repro stack. For a
+# usable long-prefill stack, prefer:
+#   deploy/portainer-deepseek-v4-v620-hiptopk-159k-q4kv-no-graphs.yml
+services:
+  deepseek-v4-v620-hiptopk-96k-q4kv:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-hiptopk-20260814
+    container_name: deepseek-v4-v620-hiptopk-96k-q4kv
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_HIP_TOPK_LARGE: "1"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18196:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "98304"
+      - -ngl
+      - "42"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

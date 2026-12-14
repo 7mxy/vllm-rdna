@@ -1,0 +1,71 @@
+# Status: request-proven on 2026-08-11 with the latest upstream Vulkan image.
+#
+# Image inspected:
+#   ghcr.io/ggml-org/llama.cpp:server-vulkan
+#   version: 10362 (4801e3c56)
+#   digest: sha256:e81580aa79792130a0afdd69372d5559f4057b2bff7aa32943be34ab72672aa7
+#
+# This is a Vulkan/RADV all-VRAM experiment for Q3_K_XL at the model's
+# 1,048,576 context ceiling. Unlike the ROCm layer-split attempt, this loads
+# with all requested model layers (`-ngl 44`), q4_0 KV, layer split, and no CPU
+# tensor overrides.
+#
+# Performance warning: stock Vulkan currently logs:
+#   Lightning Indexer not supported, set to disabled
+#   fused DeepSeek V4 HC pre/comb/post not supported, set to disabled
+# Measured results:
+#   32k context, 6724 prompt / 32 generated: 26.33 tok/s prefill, 7.83 tok/s decode
+#   1M context, 112 prompt / 8 generated: 20.22 tok/s prefill, 8.78 tok/s decode
+# So this is a fit/VRAM proof and long-context lane, not yet the fastest
+# prefill stack.
+services:
+  deepseek-v4-v620-vulkan-1m:
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan
+    container_name: deepseek-v4-v620-vulkan-1m
+    restart: unless-stopped
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+      - "993"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18187:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "1048576"
+      - -ngl
+      - "44"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - layer
+      - -ts
+      - 10,11,10,13
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 20m

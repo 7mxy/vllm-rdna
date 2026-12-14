@@ -1,0 +1,6 @@
+{
+  "tag": "k10",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k10/kp_iq_k10.so",
+  "sha256": "cddf46a1c64db58b87b4c841efefb9d4382be7645cd51d5f7949f829cf7a03a5",
+  "src_sha256": "992114f6461341f944f3d85b75cc4104819647a9580c17fd627e273aeead9b34"
+}

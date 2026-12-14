@@ -1,0 +1,85 @@
+# Status: long-prefill proven on 2026-08-20.
+#
+# Goal: stable high-context tensor prefill for long bug-hunting prompts.
+#
+# Measured on 4x V620 with DeepSeek V4 Flash 0731 Q3_K_XL:
+#   94,136 prompt tokens / 8 generated:
+#     Prefill: 162.22 tok/s
+#     Decode:   8.75 tok/s
+#
+# Short 6724-token retake with scale2, 3-run average:
+#   Prefill: 211.50 tok/s
+#   Decode:   8.81 tok/s
+#
+# Why graphs are disabled:
+#   The 96k graph-enabled HIP_TOPK route repeatedly segfaulted at exactly
+#   87,040 prompt tokens, exit 139, not OOM-killed. The same near-full prompt
+#   completed when HIP graphs were disabled in this 159k tensor/q4-KV profile.
+#
+# This is not the DSpark high-TG lane. Use the layer+DSpark 96k stack when
+# decode speed matters more than tensor-prefill speed.
+services:
+  deepseek-v4-v620-hiptopk-159k-q4kv-no-graphs:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-hiptopk-caplog-20260814
+    container_name: deepseek-v4-v620-hiptopk-159k-q4kv-no-graphs
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_CUDA_DISABLE_GRAPHS: "1"
+      GGML_HIP_TOPK_LARGE: "1"
+      GGML_CUDA_MMQ_MOE_NCOLS_SCALE: "2"
+      GGML_CUDA_MMQ_MOE_NCOLS_MIN: "0"
+      GGML_CUDA_MMQ_MOE_NCOLS_FORCE: "0"
+      GGML_CUDA_MMQ_MOE_NCOLS_DISABLE: "0"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18197:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "162816"
+      - -ngl
+      - "42"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

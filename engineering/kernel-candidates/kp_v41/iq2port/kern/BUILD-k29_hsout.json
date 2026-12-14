@@ -1,0 +1,6 @@
+{
+  "tag": "k29_hsout",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k29_hsout/kp_iq_k29_hsout.so",
+  "sha256": "06883f47a955f943fbd9ba83b122e236209f41f1166559c49b6bbfee573d4d25",
+  "src_sha256": "0c45b14150a93388fed626992ca23b477e2a5711554c3425b8d21df951e72b0d"
+}

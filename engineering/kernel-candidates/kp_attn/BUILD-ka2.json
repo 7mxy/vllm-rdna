@@ -1,0 +1,29 @@
+{
+  "attempt": "2",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_hip": "7.16.26385",
+  "source_sha256": "e3153b29b4204a26404e140973cb37cb61cb5c01c3e630ef83e5d554dc7e20e5",
+  "flags": [
+    "-O3",
+    "-std=c++17",
+    "-DUSE_ROCM",
+    "-DENABLE_FP8",
+    "-U__HIP_NO_HALF_CONVERSIONS__",
+    "-U__HIP_NO_HALF_OPERATORS__",
+    "-Werror=unused-variable",
+    "-fno-gpu-rdc",
+    "--offload-compress"
+  ],
+  "common_flags": [
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-DUSE_ROCM=1",
+    "-DHIPBLAS_V2",
+    "-fPIC",
+    "-DCUDA_HAS_FP16=1",
+    "-D__HIP_NO_HALF_OPERATORS__=1",
+    "-D__HIP_NO_HALF_CONVERSIONS__=1",
+    "-DHIP_ENABLE_WARP_SYNC_BUILTINS=1"
+  ],
+  "library": "/opt/deepseek-v41/kernels/kp_attn/build/ka2/kp_attn_ka2.so",
+  "library_sha256": "4bbde88573476faff256b4a04d2727cad8e212e687a75dfe51521ffbd95969db"
+}

@@ -1,0 +1,6 @@
+{
+  "tag": "k12",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k12/kp_iq_k12.so",
+  "sha256": "95131431f7f932cfb2edb80fb988049711d7f67f2f8f2758722ebdc872701c3f",
+  "src_sha256": "509a520b7c72eb5f9162cbe0ecd3239c1e36c91958b6bb9db516a4bebc80c475"
+}

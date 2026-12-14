@@ -1,0 +1,60 @@
+{
+  "policy_sha256": "3fdf7cc14415bd6b7c95b620f82d0142c010782e756730118603e128c24f5ba6",
+  "library_sha256": "0037d6c2c88b8f17ad75de79dcf66c04c8b6d74276f0300d7ba4d6992352a418",
+  "original_policy_unchanged": true,
+  "original_keys": 18,
+  "selected_keys": 24,
+  "additions": [
+    {
+      "key": "126x512x4096",
+      "variant": 2,
+      "baseline_us": 120.17519474029541,
+      "candidate_us": 86.5508496761322,
+      "speedup": 1.388492374020398,
+      "selection": "Reuse corresponding128-row kernel configuration when within5% of fastest already-qualified variant"
+    },
+    {
+      "key": "126x1024x8192",
+      "variant": 2,
+      "baseline_us": 381.75580501556396,
+      "candidate_us": 270.0087070465088,
+      "speedup": 1.413864794181644,
+      "selection": "Reuse corresponding128-row kernel configuration when within5% of fastest already-qualified variant"
+    },
+    {
+      "key": "126x2048x4096",
+      "variant": 1,
+      "baseline_us": 382.9258441925049,
+      "candidate_us": 282.34479427337646,
+      "speedup": 1.3562348304596052,
+      "selection": "Reuse corresponding128-row kernel configuration when within5% of fastest already-qualified variant"
+    },
+    {
+      "key": "126x4096x1024",
+      "variant": 1,
+      "baseline_us": 215.55414199829102,
+      "candidate_us": 157.57955312728882,
+      "speedup": 1.367906798315209,
+      "selection": "Reuse corresponding128-row kernel configuration when within5% of fastest already-qualified variant"
+    },
+    {
+      "key": "126x4096x1536",
+      "variant": 3,
+      "baseline_us": 287.5968933105469,
+      "candidate_us": 210.54415702819824,
+      "speedup": 1.3659694829338291,
+      "selection": "Reuse corresponding128-row kernel configuration when within5% of fastest already-qualified variant"
+    },
+    {
+      "key": "126x12288x4096",
+      "variant": 0,
+      "baseline_us": 2107.7390670776367,
+      "candidate_us": 1718.1072235107422,
+      "speedup": 1.226779701659556,
+      "selection": "Reuse corresponding128-row kernel configuration when within5% of fastest already-qualified variant"
+    }
+  ],
+  "unique_numerical_cases": 480,
+  "default_off": true,
+  "production_promoted": false
+}

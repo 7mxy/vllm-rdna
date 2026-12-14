@@ -1,0 +1,8 @@
+{
+  "library": "/opt/deepseek-v41/kernels/k160-20261115/build-dense-2d-a1/kp_dense_2d_a1.so",
+  "library_sha256": "0037d6c2c88b8f17ad75de79dcf66c04c8b6d74276f0300d7ba4d6992352a418",
+  "source_sha256": "9130e263026e105f78626795e169fc8fc1e4396e5081c2099aade89480b849b8",
+  "torch": "2.13.0+rocm10.1.0",
+  "hip": "7.16.26385",
+  "status": "Unqualified, default-off, no production integration"
+}

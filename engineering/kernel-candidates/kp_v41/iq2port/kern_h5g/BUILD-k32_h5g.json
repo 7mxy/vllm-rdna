@@ -1,0 +1,6 @@
+{
+  "tag": "k32_h5g",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern_h5g/build/k32_h5g/kp_iq_k32_h5g.so",
+  "sha256": "78efc676d340bedfe74c4f6ce51a6e72a08bfc1c967104ed8373f294ee9432bc",
+  "src_sha256": "429646f12b333865df99ec09bc62f85ff38924564e8dbee3e978a03ea03733a6"
+}

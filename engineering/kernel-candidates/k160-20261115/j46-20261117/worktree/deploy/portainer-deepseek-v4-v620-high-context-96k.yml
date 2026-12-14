@@ -1,0 +1,69 @@
+# Status: request-proven on 2026-08-11.
+#
+# Alternative smaller-context profile for better decode behavior than the
+# 159k no-graphs sweet spot. q4_0 KV is still required for runtime workspace:
+# the 64k f16-KV/ngl42 profile loaded but failed first request while creating
+# HIPBLAS handles.
+#
+# Request-proven result:
+#   98304 context, 6724 prompt / 128 generated:
+#   161.89 tok/s prefill, 10.18 tok/s decode
+services:
+  deepseek-v4-v620-high-context-96k:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-pr26490-dpp-dsparkcap-rollback-rdna2mmq-20260809
+    container_name: deepseek-v4-v620-high-context-96k
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18190:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "98304"
+      - -ngl
+      - "42"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

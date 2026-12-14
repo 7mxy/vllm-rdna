@@ -1,0 +1,7 @@
+{
+  "scanner": "gitleaks 8.30.1",
+  "reviewed_heuristics": 45,
+  "confirmed_secrets": 0,
+  "classification": "Same reviewed IPC shared-memory labels, token/geometry variable names and inherited public-source narrative matches as the initial scan. No new findings after header recovery and branch separation.",
+  "binaries_or_model_data_staged": false
+}

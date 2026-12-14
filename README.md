@@ -1,3 +1,5 @@
+> **Unqualified RDNA2 kernel development archive.** These sources and archived controllers are experimental; use `main` for the deployed production snapshot. No candidate was activated by this publication.
+
 # DeepSeek V4.1 Flash on four AMD Radeon PRO V620 GPUs
 
 Production engineering for **DeepSeek V4.1 Flash 1017 IQ2 inference on AMD

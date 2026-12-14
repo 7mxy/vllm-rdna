@@ -1,0 +1,6 @@
+{
+  "tag": "g1",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/gemv/build/g1/kp_gemv_g1.so",
+  "sha256": "f188e1f3895c5720df56ba1a1464db1b07d8cf922baad3c7f42bf6252c6b3f82",
+  "src_sha256": "2ff962ae1ce14eae89be19d2fbe425257f1067a5cdf532b9b72905b73cbb469a"
+}

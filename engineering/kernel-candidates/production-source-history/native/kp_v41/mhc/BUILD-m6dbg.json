@@ -1,0 +1,6 @@
+{
+  "tag": "m6dbg",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/mhc/build/m6dbg/kp_mhc_m6dbg.so",
+  "sha256": "58d8f7f17e2a9a898c92b0dd8396be856174e1be19439f14b7497ee3dc778930",
+  "src_sha256": "6f02523602818c7dc45b4415a5f218e8a9ecef1da2ee4a3b2b48733bf2952e09"
+}

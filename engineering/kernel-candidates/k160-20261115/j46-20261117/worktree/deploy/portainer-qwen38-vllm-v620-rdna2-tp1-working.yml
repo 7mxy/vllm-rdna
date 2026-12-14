@@ -1,0 +1,94 @@
+# Qwen3.8-27B GPTQ vLLM/RDNA2 working baseline for V620/gfx1030.
+#
+# Status on 2026-08-22:
+# - Starts and serves on one V620.
+# - Decode is slow (~3 tok/s wall in smoke tests), so this is a capability
+#   baseline, not a high-performance bug-hunting stack yet.
+# - Do not enable AR_RDNA2 here; the Qwen path previously GPU-faulted with it.
+
+services:
+  qwen38-vllm-v620-rdna2-tp1:
+    image: local/vllm-rdna2:gfx1030-qwen-runtime-20260822-qwen35stub
+    container_name: qwen38-vllm-v620-rdna2-tp1
+    restart: unless-stopped
+    network_mode: host
+    ipc: host
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - "44"
+      - "991"
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp=unconfined
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - /opt/deepseek-v41/archive/vllm-models:/models:ro
+      - /opt/deepseek-v41/archive/vllm-cache/huggingface:/root/.cache/huggingface
+      - /opt/deepseek-v41/archive/vllm-cache/triton:/root/.triton
+      - /opt/deepseek-v41/archive/vllm-cache/compile:/compile-cache
+      - /opt/deepseek-v41/archive/vllm-cache/ext:/ext-cache
+    environment:
+      HIP_VISIBLE_DEVICES: "0"
+      ROCR_VISIBLE_DEVICES: "0"
+      VLLM_TARGET_DEVICE: rocm
+      PYTORCH_ROCM_ARCH: gfx1030
+      TORCH_ROCM_ARCH: gfx1030
+      GPU_TARGETS: gfx1030
+      HSA_NO_SCRATCH_RECLAIM: "0"
+      TORCH_BLAS_PREFER_HIPBLASLT: "0"
+      VLLM_ROCM_USE_AITER: "0"
+      VLLM_ROCM_USE_AITER_MOE: "0"
+      VLLM_ROCM_USE_AITER_RMSNORM: "0"
+      VLLM_RDNA2_SKIP_QWEN_GDN_PROFILE_WARMUP: "1"
+      VLLM_TRITON_FORCE_FIRST_CONFIG: "1"
+      VLLM_CACHE_ROOT: /compile-cache
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "8"
+      FD_RDNA2: "1"
+      FD_MAXQ: "4"
+      FD_CHUNK: "512"
+      FD_TILE: "32"
+      FD_WARPS: "8"
+      TORCH_EXTENSIONS_DIR: /ext-cache
+      MODEL_PATH: /models/Qwen3.8-27B-GPTQ-4bit
+      SERVED_MODEL_NAME: qwen38-27b-gptq-rdna2
+      PORT: "18193"
+      TP: "1"
+      MAXLEN: "4096"
+      MAXSEQS: "1"
+      BATCHTOK: "512"
+      GPUUTIL: "0.82"
+      QUANT: gptq
+      DTYPE: half
+    command:
+      - bash
+      - -lc
+      - |
+        exec vllm serve "$$MODEL_PATH" \
+          --served-model-name "$$SERVED_MODEL_NAME" \
+          --host 0.0.0.0 \
+          --port "$$PORT" \
+          --trust-remote-code \
+          --dtype "$$DTYPE" \
+          --quantization "$$QUANT" \
+          --tensor-parallel-size "$$TP" \
+          --max-model-len "$$MAXLEN" \
+          --gpu-memory-utilization "$$GPUUTIL" \
+          --max-num-seqs "$$MAXSEQS" \
+          --max-num-batched-tokens "$$BATCHTOK" \
+          --enforce-eager \
+          --language-model-only \
+          --skip-mm-profiling
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:18193/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 240s

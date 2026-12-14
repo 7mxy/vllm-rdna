@@ -1,0 +1,80 @@
+# Status: retested on 2026-08-20.
+#
+# High-context middle-ground profile.
+#
+# Measured with 87,412 prompt tokens / 32 generated tokens:
+#   Prefill: 165.81 tok/s
+#   Decode:   7.90 tok/s
+#
+# Short 6724-token retake, 3-run average:
+#   Prefill: 210.56 tok/s
+#   Decode:  11.13 tok/s
+#
+# Notes:
+#   - q4_0 KV keeps the 96k slot inside V620 VRAM.
+#   - GGML_HIP_TOPK_LARGE keeps the DeepSeek4 indexer TOP_K path on HIP.
+#   - GGML_HIP_GRAPH_DISABLE_AFTER_REUSE=80 avoids the near-full 96k
+#     graph-enabled crash while preserving graph speed for earlier prefill.
+#   - This is not the DSpark high-TG lane; use the layer+DSpark 96k profile
+#     when interactive decode speed matters more than long-prefill speed.
+services:
+  deepseek-v4-v620-hiptopk-96k-q4kv-graphgate:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-b70-llamagraphpolicy-20260814
+    container_name: deepseek-v4-v620-hiptopk-96k-q4kv-graphgate
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_HIP_TOPK_LARGE: "1"
+      GGML_HIP_GRAPH_DISABLE_AFTER_REUSE: "80"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18193:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "98304"
+      - -ngl
+      - "42"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

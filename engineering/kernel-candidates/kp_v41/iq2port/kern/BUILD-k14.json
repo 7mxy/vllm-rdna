@@ -1,0 +1,6 @@
+{
+  "tag": "k14",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k14/kp_iq_k14.so",
+  "sha256": "02bcdc15e8f4279adf59ee7f5e4b19d74dff8ee725cccad5da1be84a8c4cc2e6",
+  "src_sha256": "9239639a066ade634205a401ce53a003f95139100414e14ed0f12b723c8fdbb0"
+}

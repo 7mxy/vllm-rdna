@@ -1,0 +1,102 @@
+# Status: created on 2026-08-24.
+#
+# Steady-live fallback profile for bug hunting.
+#
+# Runtime shape:
+#   DeepSeek V4 Flash 0731 Q3_K_XL target, q4_0 KV, 128k context,
+#   ROCm radix TOP_K capable image, layer split, DSpark Q8_0 CPU draft,
+#   no ngram-mod.
+#
+# Why this exists:
+#   The Q4_K_M + ngram profile has higher controlled-benchmark upside, but live
+#   bug-hunting at 80k-100k retained context saw draft acceptance drop and
+#   decode fall to about 13-16 tok/s. This profile reverts the speculative
+#   runtime to the steadier older Q8 draft path while keeping the sticky current
+#   image and 128k context.
+#
+# Relevant previous Q8 draft measurements:
+#   6.7k / 128: Prefill 138.66 tok/s, Decode 28.83 tok/s
+#   67k / 32:  Prefill 112.25 tok/s, Decode 24.65 tok/s
+#   87k / 32:  Prefill 105.42 tok/s, Decode 23.39 tok/s
+#
+# Deployment note:
+#   This stack owns host port 8094. Stop/remove the current
+#   deepseek-v4-v620-bughunt-radix-dspark-128k container before deploying this.
+
+services:
+  deepseek-v4-v620-bughunt-q8-dspark-steady-128k:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-bughunt-radix-dspark-128k-latest
+    pull_policy: never
+    container_name: deepseek-v4-v620-bughunt-q8-dspark-steady-128k
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_CUDA_MMQ_MOE_NCOLS_SCALE: "1"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/dspark:/draft:ro
+    ports:
+      - "8094:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --model-draft
+      - /draft/dspark-DeepSeek-V4-Flash-0731-Q8_0.gguf
+      - --spec-type
+      - draft-dspark
+      - --spec-draft-n-max
+      - "5"
+      - --spec-draft-ngl
+      - "0"
+      - --spec-draft-device
+      - none
+      - --override-tensor-draft
+      - ".*=CPU"
+      - --no-spec-draft-backend-sampling
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "131072"
+      - -ngl
+      - "44"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - layer
+      - -ts
+      - 10,11,10,13
+      - -ot
+      - "output\\.weight=CPU,blk\\.9\\.ffn_down.*=ROCm1,blk\\.20\\.ffn_(gate|up|gate_up|down).*=ROCm2,blk\\.30\\.ffn_(gate|gate_up|down).*=ROCm3,blk\\.40\\.ffn_down.*=CPU,blk\\.41\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU,blk\\.42\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU,blk\\.43\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU"
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

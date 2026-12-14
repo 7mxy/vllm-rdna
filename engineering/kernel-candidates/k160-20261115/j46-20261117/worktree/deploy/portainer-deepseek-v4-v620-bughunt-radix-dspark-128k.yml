@@ -1,0 +1,136 @@
+# Status: refreshed on 2026-08-24.
+#
+# Current best long-context bug-hunting profile candidate.
+#
+# Runtime shape:
+#   DeepSeek V4 Flash 0731 Q3_K_XL target, q4_0 KV, 128k context,
+#   ROCm radix TOP_K patch, layer split, DSpark Q4_K_M CPU draft,
+#   ngram-mod assist.
+#
+# Current rebuilt image:
+#   local/llama.cpp-dsv4-v620-rocm:gfx1030-bughunt-radix-dspark-128k-latest
+#
+# 2026-08-24 promoted Q4_K_M + draft-dspark,ngram-mod measurements:
+#   6.7k / 128: Prefill 140.02 tok/s, Decode 39.36 tok/s, Draft 118/144 accepted
+#   6.7k / 512: Prefill 142.88 tok/s, Decode 69.97 tok/s, Draft 501/538 accepted
+#   67k / 512:  Prefill 113.34 tok/s, Decode 53.30 tok/s, Draft 501/538 accepted
+#
+# Previous Q8 draft measurements before Q4_K_M/ngram promotion:
+#   6.7k / 128: Prefill 138.66 tok/s, Decode 28.83 tok/s
+#   67k / 32:  Prefill 112.25 tok/s, Decode 24.65 tok/s
+#   87k / 32:  Prefill 105.42 tok/s, Decode 23.39 tok/s
+#
+# Older 2026-08-21 measurements on the prior image:
+#   20k prompt: 132.58 tok/s prefill, 27.32 tok/s decode
+#
+# 128k long-prompt note:
+#   A 107k prompt run reached 93,184 prompt tokens before the 900s client
+#   timeout cancelled it. The live average at 92,672 tokens was 103.47 tok/s.
+#   This was a harness timeout, not a server crash.
+#
+# Live bug-hunting note:
+#   The promoted 53-70 tok/s decode rows above were controlled, high-acceptance
+#   512-token decode samples. In rolling agent use, llama-server keeps a deep
+#   slot and appends small prompt deltas against the retained KV cache. A
+#   2026-08-24 live trace with the slot growing from about 44k to 80k tokens
+#   measured about 80-104 tok/s prompt processing and 14-19 tok/s decode, with
+#   draft acceptance varying from about 0.46-0.69. That is expected for this
+#   retained-slot workload and is not a different image/config.
+#
+# Use this stack for bug hunting when you want one endpoint with DSpark-class
+# decode and more than 96k context. Keep the older 96k layer+DSpark stack as the
+# conservative fallback.
+#
+# Watch item:
+#   llama.cpp #27155 reports a DeepSeek V4 Flash + DSpark VRAM leak of about
+#   10 MB/request on CUDA. Run scripts/soak-dspark-vram-leak.sh before trusting
+#   this stack unattended for long bug-hunting sessions.
+#   llama.cpp #27572 reports a ROCm MTP hidden-state copy race with -np > 1;
+#   keep --parallel 1 for this profile unless that is fixed and retested.
+services:
+  deepseek-v4-v620-bughunt-radix-dspark-128k:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-bughunt-radix-dspark-128k-latest
+    pull_policy: never
+    container_name: deepseek-v4-v620-bughunt-radix-dspark-128k
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_CUDA_MMQ_MOE_NCOLS_SCALE: "1"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/dspark-q4km:/draft:ro
+    ports:
+      # Host :8094 = where the orchestrator + kilo (kilo.jsonc deepseekv4 provider) + models.yml
+      # (DEEPSEEK_REVIEW_BASE_URL) expect DeepSeek. Container still serves on 8080 internally.
+      - "8094:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --model-draft
+      - /draft/dspark-DeepSeek-V4-Flash-0731-MXFP4-Q4_K_M-dense.gguf
+      - --spec-type
+      - draft-dspark,ngram-mod
+      - --spec-draft-n-max
+      - "5"
+      - --spec-draft-p-min
+      - "0.45"
+      - --spec-ngram-mod-n-match
+      - "24"
+      - --spec-ngram-mod-n-min
+      - "48"
+      - --spec-ngram-mod-n-max
+      - "64"
+      - --spec-draft-ngl
+      - "0"
+      - --spec-draft-device
+      - none
+      - --override-tensor-draft
+      - ".*=CPU"
+      - --no-spec-draft-backend-sampling
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "131072"
+      - -ngl
+      - "44"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - layer
+      - -ts
+      - 10,11,10,13
+      - -ot
+      - "output\\.weight=CPU,blk\\.9\\.ffn_down.*=ROCm1,blk\\.20\\.ffn_(gate|up|gate_up|down).*=ROCm2,blk\\.30\\.ffn_(gate|gate_up|down).*=ROCm3,blk\\.40\\.ffn_down.*=CPU,blk\\.41\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU,blk\\.42\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU,blk\\.43\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU"
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

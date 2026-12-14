@@ -1,0 +1,6 @@
+{
+  "tag": "k3",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k3/kp_iq_k3.so",
+  "sha256": "5a5b81a8e676d9c389cb99ad0921a74fd58381c918c80c14e176dc17c4fa8998",
+  "src_sha256": "7091a663c580609aff723260af7db95c3159d65626cb4c4b0a957b7d20e43156"
+}

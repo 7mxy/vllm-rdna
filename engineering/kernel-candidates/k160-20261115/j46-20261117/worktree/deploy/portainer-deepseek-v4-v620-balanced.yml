@@ -1,0 +1,55 @@
+services:
+  deepseek-v4-v620-balanced:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-pr26592-hipcub-topk-graphfix-20260809
+    container_name: deepseek-v4-v620-balanced
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18181:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "32768"
+      - -ngl
+      - "44"
+      - -fa
+      - "on"
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - layer
+      - -ts
+      - 10,11,10,13
+      - -ot
+      - "blk\\.9\\.ffn_down.*=ROCm1,blk\\.20\\.ffn_(gate|up|gate_up|down).*=ROCm2,blk\\.30\\.ffn_(gate|gate_up|down).*=ROCm3,blk\\.40\\.ffn_down.*=CPU,blk\\.41\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU,blk\\.42\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU,blk\\.43\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU"
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

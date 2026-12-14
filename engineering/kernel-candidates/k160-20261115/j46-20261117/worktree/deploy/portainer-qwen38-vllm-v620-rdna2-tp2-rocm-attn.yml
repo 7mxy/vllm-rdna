@@ -1,0 +1,143 @@
+# Qwen3.8 27B AWQ TP2 vLLM/RDNA2 correctness stack.
+#
+# Status: diagnostic candidate created 2026-08-25.
+#
+# Why this exists:
+#   The TP2 server using Blivion f263172 reached /health and /v1/models, but a
+#   deterministic chat completion returned repeated "duct" tokens. That proves
+#   networking/API/model registration are working and points to numerical
+#   corruption. This stack keeps TP2 and the same checkpoint, but switches the
+#   first suspect from RDNA_ATTN to ROCM_ATTN.
+#
+# Optional next isolation:
+#   Set QWEN38_VLLM_DISABLED_KERNELS to:
+#   RDNA2W4A16LinearKernel,RDNA3W4A16LinearKernel,RDNAHybridW4A16LinearKernel,TritonW4A16LinearKernel,ConchLinearKernel
+#   to keep ROCM_ATTN but force the W4A16 linear path away from RDNA2/Triton
+#   kernels. This is slower, but useful for proving whether repeated-token
+#   output is caused by the quantized linear kernel.
+#
+# After deploy:
+#   curl -sS http://127.0.0.1:8090/v1/chat/completions \
+#     -H 'Content-Type: application/json' \
+#     -H 'Authorization: Bearer local' \
+#     -d '{"model":"qwen38-27b-tp2","messages":[{"role":"user","content":"Reply with exactly: TP2 WORKS"}],"max_tokens":32,"temperature":0}'
+#
+# GPU pair:
+#   Default ROCR_VISIBLE_DEVICES is 1,2 because the local HIP P2P probe measured
+#   that ROCr pair as the only fast pair: 23.78-26.13 GiB/s. Most other pairs
+#   measured about 6.7 GiB/s. Override QWEN38_TP2_GPUS only when you intentionally
+#   want a different pair.
+
+services:
+  qwen38-vllm-tp2:
+    image: local/blivion-vllm-rdna2:f263172-fa-fix
+    container_name: qwen38-vllm-tp2
+    restart: unless-stopped
+    pull_policy: never
+    ipc: host
+    stop_grace_period: 90s
+
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+
+    group_add:
+      - "44"
+      - "993"
+
+    ports:
+      - "8090:8000"
+      - "8084:8000"
+
+    environment:
+      ROCR_VISIBLE_DEVICES: "${QWEN38_TP2_GPUS:-1,2}"
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      HSA_NO_SCRATCH_RECLAIM: "1"
+
+      VLLM_LOGGING_LEVEL: "${QWEN38_VLLM_LOG_LEVEL:-INFO}"
+      VLLM_ROCM_USE_AITER: "0"
+      FLASH_ATTENTION_TRITON_AMD_ENABLE: "TRUE"
+      TORCH_BLAS_PREFER_HIPBLASLT: "0"
+      PYTORCH_TUNABLEOP_ENABLED: "0"
+      GPU_MAX_HW_QUEUES: "2"
+
+      VLLM_WORKER_MULTIPROC_METHOD: "spawn"
+      VLLM_DISABLE_CUSTOM_ALL_REDUCE: "1"
+      VLLM_USE_RDNA2_FA: "0"
+      VLLM_USE_V2_MODEL_RUNNER: "1"
+      VLLM_USE_AOT_COMPILE: "0"
+      VLLM_DISABLE_COMPILE_CACHE: "1"
+      VLLM_DISABLED_KERNELS: "${QWEN38_VLLM_DISABLED_KERNELS:-}"
+
+      NCCL_DEBUG: "${QWEN38_NCCL_DEBUG:-WARN}"
+      TOKENIZERS_PARALLELISM: "false"
+      PYTHONUNBUFFERED: "1"
+
+      HF_HOME: "/hf-cache"
+      HUGGINGFACE_HUB_CACHE: "/hf-cache/hub"
+      TRITON_CACHE_DIR: "/triton-cache"
+      TORCHINDUCTOR_CACHE_DIR: "/compile-cache"
+      TORCH_EXTENSIONS_DIR: "/compile-cache/torch_extensions"
+      PYTORCH_ROCM_ARCH: "gfx1030"
+
+    volumes:
+      - /opt/deepseek-v41/archive/vllm-rdna2/hf-cache:/hf-cache
+      - /opt/deepseek-v41/archive/vllm-rdna2/triton-cache:/triton-cache
+      - /opt/deepseek-v41/archive/vllm-rdna2/compile-cache:/compile-cache
+
+    entrypoint:
+      - /bin/bash
+      - -lc
+
+    command:
+      - |
+        echo "================================================="
+        echo "Qwen3.8-27B AWQ TP2 / V620 RDNA2 / ROCM_ATTN"
+        echo "ROCR_VISIBLE_DEVICES=$${ROCR_VISIBLE_DEVICES}"
+        echo "================================================="
+
+        python3 -c '
+        import torch
+        from vllm.platforms import current_platform
+
+        print("Torch:", torch.__version__)
+        print("HIP:", torch.version.hip)
+        print("GPU count:", torch.cuda.device_count())
+
+        for i in range(torch.cuda.device_count()):
+            p = torch.cuda.get_device_properties(i)
+            print("GPU", i, p.name, p.gcnArchName)
+
+        print("vLLM platform:", type(current_platform))
+        '
+
+        exec vllm serve cyankiwi/Qwen3.8-27B-AWQ-INT4 \
+          --served-model-name qwen38-27b-tp2 \
+          --host 0.0.0.0 \
+          --port 8000 \
+          --dtype float16 \
+          --quantization compressed-tensors \
+          --attention-backend ROCM_ATTN \
+          --tensor-parallel-size 2 \
+          --disable-custom-all-reduce \
+          --safetensors-load-strategy eager \
+          --max-model-len 131072 \
+          --max-num-seqs 4 \
+          --max-num-batched-tokens 2048 \
+          --gpu-memory-utilization 0.90 \
+          --kv-cache-dtype auto \
+          --enable-chunked-prefill \
+          --enable-prefix-caching \
+          --mamba-cache-mode align \
+          --trust-remote-code \
+          --language-model-only \
+          --skip-mm-profiling \
+          --generation-config vllm \
+          --compilation-config '{"cudagraph_mode":"PIECEWISE","compile_ranges_endpoints":[]}'
+
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 80
+      start_period: 600s

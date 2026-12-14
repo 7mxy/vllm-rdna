@@ -1,0 +1,84 @@
+# DeepSeek-V4-Flash-0731 Q3_K_XL on 4x Radeon Pro V620 (gfx1030) — llama.cpp
+# Created 2026-10-11. Benchmark/hunt serve lane, TENSOR split.
+#
+# Context for this stack:
+#   - ECC was disabled on the V620s (amdgpu.ras_enable=0, 2 reboots) -> full
+#     32 GiB/card reclaimed, so the full 120G Q3_K_XL fits on-GPU with -ngl 999
+#     (no CPU offload). Pre-ECC the proven value was -ngl 42 (see baseline-lock.md).
+#   - TENSOR split (-sm tensor) = the prefill-proven layout (baseline-lock.md 177 t/s;
+#     graphgate 210 t/s on 6724 tok). Layer split pipelines GPUs and is for the
+#     DSpark interactive-decode lane instead.
+#   - TOP_K / graph crash fix: GGML_HIP_TOPK_LARGE keeps the DeepSeek4 indexer
+#     TOP_K on HIP, and GGML_HIP_GRAPH_DISABLE_AFTER_REUSE=80 gates graphs OFF
+#     near-full context (avoids the hipCUB argsort "operation not permitted when
+#     stream is capturing" abort) while keeping graph speed for earlier prefill.
+#     If this image ignores that knob and still aborts on long prompts, set
+#     GGML_CUDA_DISABLE_GRAPHS: "1" instead (slower decode, but no capture at all).
+#
+# Port 8094 -> matches kilo provider "deepseekv4" (base_url 127.0.0.1:8094) so the
+# ab_hunt benchmark (worker deepseek_kilo_hunt) runs unchanged.
+#
+# Model lives on NAS (/mnt/llm-models); first load is ~15-24 min over NFS.
+services:
+  deepseek-v4-v620-q3kxl-tensor-32k:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-bughunt-radix-dspark-128k-latest
+    container_name: deepseek-v4-v620-q3kxl-tensor-32k
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_HIP_TOPK_LARGE: "1"
+      GGML_HIP_GRAPH_DISABLE_AFTER_REUSE: "80"
+    volumes:
+      - /mnt/llm-models/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "8094:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --alias
+      - deepseek-v4-flash-0731
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "32768"
+      - -ngl
+      - "999"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 40
+      start_period: 25m

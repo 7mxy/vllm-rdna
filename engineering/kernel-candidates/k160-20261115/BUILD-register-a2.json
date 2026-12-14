@@ -1,0 +1,8 @@
+{
+  "torch": "2.13.0+rocm10.1.0",
+  "hip": "7.16.26385",
+  "library": "/opt/deepseek-v41/kernels/k160-20261115/build-register-a2/kp_mm_register_a2.so",
+  "source_sha256": "f49f1a3a3ad25757c87ac8c38d4242543d330a460c9c8f7cc367c3f7164b57fa",
+  "library_sha256": "65c395b1b4b11950f41cd74331549174692f3b6c9e7750a4f08a792c52a1d289",
+  "change": "Host pointer-alignment validation only; A1 device arithmetic retained."
+}

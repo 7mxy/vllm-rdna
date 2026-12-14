@@ -1,0 +1,6 @@
+{
+  "tag": "k27_hsrows",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k27_hsrows/kp_iq_k27_hsrows.so",
+  "sha256": "e3c101c440eeb9e7894e5c8fa304be8a2db5e9c06a74a68adcc4128c0bbb9e62",
+  "src_sha256": "0518cba6ac3441da8a3e1c0f721d467cccef11ab0f9aff8fdd433f182d2e7f98"
+}

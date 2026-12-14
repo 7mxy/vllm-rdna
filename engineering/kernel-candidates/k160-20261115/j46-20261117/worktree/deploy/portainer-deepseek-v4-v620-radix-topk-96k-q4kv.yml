@@ -1,0 +1,74 @@
+# Status: promotion candidate, tested on 2026-08-21.
+#
+# 96k q4-KV tensor profile using upstream PR #27466 ROCm radix TOP_K.
+#
+# Measured with Q3_K_XL:
+#   6724 / 32, 3-run average: 214.44 tok/s prefill, 12.19 tok/s decode
+#   20172 / 8:                214.40 tok/s prefill, 7.98 tok/s decode
+#   67240 / 8:                189.53 tok/s prefill, 8.18 tok/s decode
+#   87412 / 32:               179.15 tok/s prefill, 9.80 tok/s decode
+#
+# This is the best tested 96k high-prefill tensor stack today. It does not use
+# DSpark/DFlash, and the server still falls back to the normal meta-backend
+# butterfly collective path.
+services:
+  deepseek-v4-v620-radix-topk-96k-q4kv:
+    image: local/llama.cpp-dsv4-v620-rocm:gfx1030-pr27466-radix-topk-20260821
+    container_name: deepseek-v4-v620-radix-topk-96k-q4kv
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    ipc: host
+    security_opt:
+      - seccomp=unconfined
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "10.3.0"
+      CUDA_SCALE_LAUNCH_QUEUES: "4x"
+      GGML_CUDA_MMQ_MOE_NCOLS_SCALE: "1"
+      GGML_HIP_GRAPH_DISABLE_AFTER_REUSE: "80"
+    volumes:
+      - /opt/deepseek-v41/archive/benchmark-models/deepseek-v4-0731-unsloth-q3kxl/UD-Q3_K_XL:/models:ro
+    ports:
+      - "18216:8080"
+    command:
+      - -m
+      - /models/DeepSeek-V4-Flash-0731-UD-Q3_K_XL-00001-of-00004.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - "98304"
+      - -ngl
+      - "42"
+      - -fa
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - -b
+      - "512"
+      - -ub
+      - "128"
+      - -sm
+      - tensor
+      - -ts
+      - 1,1,1,1
+      - --parallel
+      - "1"
+      - --slots
+      - --load-mode
+      - none
+      - --fit
+      - off
+      - --no-warmup
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 8m

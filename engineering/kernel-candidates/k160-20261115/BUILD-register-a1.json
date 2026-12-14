@@ -1,0 +1,7 @@
+{
+  "torch": "2.13.0+rocm10.1.0",
+  "hip": "7.16.26385",
+  "library": "/opt/deepseek-v41/kernels/k160-20261115/build-register-a1/kp_mm_register_a1.so",
+  "source_sha256": "9d9682c24675073bffce0add4172915683033deaa87c4de90e19477338f62853",
+  "library_sha256": "d6007b8a60f384e7fcd08a03f23a0d7e401b485fd466844a018bf46ca1bbc1d0"
+}

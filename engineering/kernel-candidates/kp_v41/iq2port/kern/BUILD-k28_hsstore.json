@@ -1,0 +1,6 @@
+{
+  "tag": "k28_hsstore",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k28_hsstore/kp_iq_k28_hsstore.so",
+  "sha256": "59a0791add8a9139ffa5a66815aa6139c3a05a6c5d242959b73046a14e423297",
+  "src_sha256": "83bad13745266edc8b5dec200a3c548489a1afa11e8e148f60c712178705bde4"
+}

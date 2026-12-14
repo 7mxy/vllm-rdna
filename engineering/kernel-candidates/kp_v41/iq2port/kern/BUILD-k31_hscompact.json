@@ -1,0 +1,6 @@
+{
+  "tag": "k31_hscompact",
+  "library": "/opt/deepseek-v41/kernels/kp_v41/iq2port/kern/build/k31_hscompact/kp_iq_k31_hscompact.so",
+  "sha256": "e60694021d7246d24a5845ea16a2d647ad74537ad76fb0489b5debd1bff4d053",
+  "src_sha256": "10fd0515271c0f96cb8f1f3ac61e781f53d685db7d02aa8abc7bbacda77b9f9b"
+}
