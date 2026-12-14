@@ -1,0 +1,501 @@
+[
+  {
+    "source": "production_upstream",
+    "head": "9031c79a047b54d19e96b2105c74e7c45fa3be1e",
+    "branches": [
+      "rdna_extras 9031c79a047b54d19e96b2105c74e7c45fa3be1e",
+      "v41-iq2-034 9031c79a047b54d19e96b2105c74e7c45fa3be1e"
+    ],
+    "recent_commits": [
+      {
+        "sha": "01ff11c860a1442790c6206ca9e6b0d7cdacb3a0",
+        "date": "2026-12-03T07:50:46+01:00",
+        "subject": "perf(rdna2): HYV4-Flash prefill kernels and 2-shot all-reduce (#258)"
+      },
+      {
+        "sha": "212539e42d6f6937038249c7f010341e769d68e4",
+        "date": "2026-12-03T00:46:15+01:00",
+        "subject": "fix(rdna2): avoid dense int8 dequant scratch aliasing in HC and shared expert prefill (#259)"
+      },
+      {
+        "sha": "7222352da4065f976aedcf70e26dcc23dc7bc459",
+        "date": "2026-12-03T00:42:32+01:00",
+        "subject": "perf(rdna-tools): cut quiet-window idle gaps and add waiter-aware yield (#260)"
+      },
+      {
+        "sha": "3a9a20c981ffd9ea5b6dea779d11e532434f4b71",
+        "date": "2026-12-02T14:23:15-06:00",
+        "subject": "[RDNA2] Add opt-in host-authoritative QSA KV-cache streaming with shared memfd mirrors (#254)"
+      },
+      {
+        "sha": "8b61c6ae7a45d92923f5b7b37588fa3f0e6bc41a",
+        "date": "2026-12-02T13:57:38+01:00",
+        "subject": "feat(rdna2): HYV4-Flash (Hy4-flash) zero-Triton Wave32 HIP port for HI2 v4.1 + INT8 UVA Engram (#253)"
+      },
+      {
+        "sha": "0b3cc2e3a501957294b99c2b5697ff8dd3d7c44f",
+        "date": "2026-12-02T13:56:45+01:00",
+        "subject": "feat(rdna2/hi2): add clamped SwiGLU act_mode and exclude MLA kv_b_proj from dense int8 shadow (#252)"
+      },
+      {
+        "sha": "1f74ef02f3b32ed4675ace360c4a53664e852646",
+        "date": "2026-11-30T22:37:31+01:00",
+        "subject": "feat(rdna): add opt-in prefill TP all-reduce dual-batch overlap (#251)"
+      },
+      {
+        "sha": "3e445d31f09d493c377a2987cde842bc186838f1",
+        "date": "2026-11-30T18:30:37+01:00",
+        "subject": "feat(rdna_ar): generalize PCIe tree island auto-detection across sub-switches (#249)"
+      },
+      {
+        "sha": "8f974539e2b180d2cdfc6bfcdca5f380de593482",
+        "date": "2026-11-30T14:21:19+01:00",
+        "subject": "feat(inkling2): unlock TP=8 HI2 Inkling-2-Mini Rust + DSpark recipe (#248)"
+      },
+      {
+        "sha": "ce6a7fd312265a3b9a513c1645390ff60d02e9f5",
+        "date": "2026-11-30T13:08:57+01:00",
+        "subject": "perf(rdna2): accelerate TP=2 offloaded MoE prefill with W4A8 ping-pong and MAXBAT=4096 (#247)"
+      },
+      {
+        "sha": "abd24788838f051f482f78431a98d097fe2bb607",
+        "date": "2026-11-30T05:45:09-06:00",
+        "subject": "perf(rdna2): HC-up D*H64+Householder rotation, calibrated shift, lm_head W8A8 exempt, and flashnext-w8a8-mtp4 recipe (#243)"
+      },
+      {
+        "sha": "b473bbad84b8a6658a2884828ca1b1cb5738c00d",
+        "date": "2026-11-30T06:50:19+00:00",
+        "subject": "fix(rdna2): align MoE routes over the global expert count under EP (#232)"
+      },
+      {
+        "sha": "464d7291f316ed0716c2e169bfe7b5c25ca011d6",
+        "date": "2026-11-30T05:20:05+00:00",
+        "subject": "feat(rdna2): fixed-order fp32 GEMV for bf16 decode and fp32 router logits on gfx10x (#233)"
+      },
+      {
+        "sha": "d088dc6e9dbb42b30b7dab237cfb995281d19d3f",
+        "date": "2026-11-30T02:55:01+00:00",
+        "subject": "fix(moe): route sqrtsoftplus gates with expert counts the kernel lacks (#234)"
+      },
+      {
+        "sha": "3085791ccae55e463f925d97cdaf6268d28c22d2",
+        "date": "2026-11-29T23:20:14+00:00",
+        "subject": "perf(rdna2): run the INT8-ONLY prefill dequant at copy bandwidth (#236)"
+      },
+      {
+        "sha": "0fef484bba58aad7345a1141e1a3983e7535bed1",
+        "date": "2026-11-29T20:42:22+01:00",
+        "subject": "[RDNA2][Docker] Build release vllm-rs and wire wheel SDK LD_LIBRARY_PATH (#245)"
+      },
+      {
+        "sha": "971a701a544873ba9e3f05a9f0267b8c71ba6426",
+        "date": "2026-11-29T20:01:08+01:00",
+        "subject": "[RDNA2] Add flashnext-tp2-w8a8-offload-rust recipe and fix MTP2 offload bugs (#244)"
+      },
+      {
+        "sha": "fd1d4417bd79fd67b3186395dc8a8608ccb176de",
+        "date": "2026-11-29T19:01:12+01:00",
+        "subject": "Merge pull request #242 from opengfx1030/feat/inkling2-hi2-rust-recipes"
+      },
+      {
+        "sha": "55976d6a23de67a4a9f0f6abc92e00ea74d7757d",
+        "date": "2026-11-29T19:00:13+01:00",
+        "subject": "feat(rdna2): add qualified inkling2-hi2-tp1-rust and inkling2-hi2-tp2-rust recipes"
+      },
+      {
+        "sha": "310dc9b5709b03979feb55f99ebb8b9e27a54bb9",
+        "date": "2026-11-29T18:41:37+01:00",
+        "subject": "Merge pull request #241 from opengfx1030/chore/rdna-only-archdiff"
+      },
+      {
+        "sha": "c5babeebefc83c7d7913320b893c26ded8c268a8",
+        "date": "2026-11-29T18:40:48+01:00",
+        "subject": "chore(rdna): default archdiff and PR contract to RDNA arches (gfx1030;gfx1100;gfx1200)"
+      },
+      {
+        "sha": "755d1a27cd2d42e6be4cf65f0d9a2708533c404f",
+        "date": "2026-11-29T18:38:25+01:00",
+        "subject": "Merge pull request #240 from opengfx1030/feat/rdna2-hi2-v4"
+      },
+      {
+        "sha": "b1d2d282f9b95f684280463a48d211ffcddc1ebd",
+        "date": "2026-11-29T18:27:39+01:00",
+        "subject": "fix(rdna2): scope device-only HI2 constexpr constants for gfx1100/gfx1200 builds"
+      },
+      {
+        "sha": "a823a18ad4eb86d9b0d67235c011ab0edea1135c",
+        "date": "2026-11-29T18:16:57+01:00",
+        "subject": "docs(rdna): register inkling2-hi2 recipes in README and remove local default path in test_hi2"
+      },
+      {
+        "sha": "a513b68d5151896ffc5329707ee7bf6cda4c211c",
+        "date": "2026-11-29T18:10:54+01:00",
+        "subject": "[ROCm/RDNA2] Unify HI2 v4.1 A8 (sdot4) mode with BN=128 Split-K decode and spill-free prefill"
+      },
+      {
+        "sha": "ee70c47ec67e91595f8ce047b2623f5dfa23bef5",
+        "date": "2026-11-29T16:17:12+01:00",
+        "subject": "[ROCm/RDNA2] Optimize HI2 v4.1 kernels (K-first, Split-K BN=128, v9 prefill) and add DSpark/TP2 recipes"
+      },
+      {
+        "sha": "427ca7a527ccbf941c3a3eb9a4da70c187fcec55",
+        "date": "2026-11-29T13:14:03+01:00",
+        "subject": "feat(rdna2): add native hi2 (v4.0/v4.1) MoE serving kernels and Inkling-2-Mini support"
+      },
+      {
+        "sha": "8d596b073f2223542193a74abbcb191427ae099e",
+        "date": "2026-11-29T11:06:32+01:00",
+        "subject": "Merge pull request #239 from opengfx1030/perf/rdna2-flashnext-tp4-rust-tok"
+      },
+      {
+        "sha": "9d2c87ef7c8f5a8023e06cafbe09252ad8b7f627",
+        "date": "2026-11-29T07:34:42+01:00",
+        "subject": "perf(tokenizer,rdna2): pre-decode ByteLevel arena + O(1) DecodeStream and add TP4 Rust Flash-Next recipe"
+      },
+      {
+        "sha": "32358ddaea2afc87611069b4a28ffede27d2b898",
+        "date": "2026-11-29T09:25:40+01:00",
+        "subject": "Merge pull request #238 from opengfx1030/perf/rdna2-kv-int4-int8"
+      },
+      {
+        "sha": "d295dd7e144fc717b05a3e50ea0348597e3d488b",
+        "date": "2026-11-29T03:30:32+01:00",
+        "subject": "perf(rdna2): upgrade int4_fp16_block (RHT + half2) and add W8A8 sdot4 int8_fp16_block KV cache"
+      },
+      {
+        "sha": "82e7cf447f52d6fb2ce20f5cf37d6cf5a9b4df30",
+        "date": "2026-11-29T03:29:00+01:00",
+        "subject": "Merge pull request #237 from opengfx1030/perf/rdna2-w8a8-asym"
+      },
+      {
+        "sha": "24696687ad39ab193c10a81514b5857ff61db67b",
+        "date": "2026-11-28T23:59:23+01:00",
+        "subject": "perf(rdna2): skip sym epilogue loads and wire asym W8A8 to AWQ prefill"
+      },
+      {
+        "sha": "313fd0834697a4b39a0d31ab74748594d26f761c",
+        "date": "2026-11-28T13:18:03-06:00",
+        "subject": "docs(rdna2): state the HC-up trade as measured, and record the tuning order"
+      },
+      {
+        "sha": "2d4dcd67420fdc32be2447877c2d98c1cfecbb4c",
+        "date": "2026-11-28T13:09:10-06:00",
+        "subject": "docs(rdna2): record the HC-up off vs asymmetric prefill/quality trade"
+      },
+      {
+        "sha": "2d7d681e665b64c8b510291826ab73c7b67b77ed",
+        "date": "2026-11-28T11:29:18-06:00",
+        "subject": "perf(rdna2): asymmetric per-token int8 activation scale for W8A8 prefill"
+      },
+      {
+        "sha": "506b34698486f04acd45e6153dc7b5a353a48030",
+        "date": "2026-11-28T23:29:29+01:00",
+        "subject": "Merge pull request #231 from opengfx1030/perf/rdna2-27b-awq-w8a8-rust"
+      },
+      {
+        "sha": "483384532b4ba00b855032a8cd063fe87c92b077",
+        "date": "2026-11-28T22:49:53+01:00",
+        "subject": "perf(rdna2): remove grp_c VGPR blowup in W4A16 prefill and M=1 decode"
+      },
+      {
+        "sha": "01454faef292851557e2b4e6652d02fec47bece5",
+        "date": "2026-11-28T13:01:28+01:00",
+        "subject": "perf(rdna2): add TP=1 Qwen3.8-27B Rust recipes and HI2 dense GEMM slots"
+      },
+      {
+        "sha": "f9e383304de6ef1df5dbde179404fb32d0679d00",
+        "date": "2026-11-28T03:10:48+01:00",
+        "subject": "perf(rdna2): hoisted FP32 group-scale W4A16, AWQ W8A8 prefill & Rust frontend for 27B TP=2"
+      },
+      {
+        "sha": "53f157410b1ef2768ec59d74ac83a0ff4456b9cf",
+        "date": "2026-11-27T16:59:54+01:00",
+        "subject": "Merge pull request #227 from wsantos/perf/rdna2-hip-decode"
+      },
+      {
+        "sha": "8f36c75da47112775a4ae40165d235728614ce2d",
+        "date": "2026-11-27T16:57:07+01:00",
+        "subject": "fix(rdna2): guard GDN vec16 alignment, explicit QSA shfl width, and add decode kernel tests"
+      },
+      {
+        "sha": "1155c85e4ffffc47ad83415b9c9b521cc1c496de",
+        "date": "2026-11-26T17:49:43-06:00",
+        "subject": "perf(rdna2): use UNROLL=1 for MT > 8 in gemv_i8_rdna2 to cut VGPR pressure"
+      },
+      {
+        "sha": "f6ef3eeeb6a884348eb5a58cef20083b86cd0ec9",
+        "date": "2026-11-26T17:47:50-06:00",
+        "subject": "perf(rdna2): hoist fp32 group scale in moe_q_gemm_rdna2 & vectorize gdn_spec_verify"
+      },
+      {
+        "sha": "bb7adb0e9214df31644b769c3368484e434f9ed7",
+        "date": "2026-11-26T17:36:00-06:00",
+        "subject": "perf(rdna2): Wave32 register bitonic sort in qsa_expand_indices_kernel"
+      },
+      {
+        "sha": "dc0b4d03936626a19be676e033504a161282f616",
+        "date": "2026-11-26T17:05:13-06:00",
+        "subject": "perf(rdna2): share x loads across gate+up in RowI8::dot_pair (M <= 8)"
+      },
+      {
+        "sha": "bbdf2415950dc3355d964e00d729bf434ba3c6df",
+        "date": "2026-11-26T16:18:29-06:00",
+        "subject": "perf(rdna2): extend INT8 decode GEMV/SE/HC kernels to M=9..32 (+45% c=4, +20% c=8)"
+      },
+      {
+        "sha": "71299d56b2526dc4df8c74d261d0c57c39865dd2",
+        "date": "2026-11-27T10:48:53+01:00",
+        "subject": "Merge pull request #226 from opengfx1030/fix/int4-kv-cache-rdna2"
+      },
+      {
+        "sha": "39fed0ebd9904a4ed2154888594c4ce399f31ae2",
+        "date": "2026-11-27T10:46:43+01:00",
+        "subject": "fix(rdna2): accept BLNHC slot_outer stride layout for int4_fp16_block KV cache"
+      },
+      {
+        "sha": "8d141bdc80b3124315a4a1e52ab4485cb6974f5e",
+        "date": "2026-11-27T08:45:11+01:00",
+        "subject": "Merge pull request #229 from opengfx1030/ci/enforce-longctx-pr-contract"
+      }
+    ]
+  },
+  {
+    "source": "kernel_lab",
+    "head": "9f3df0b3c9285c5d06360e49501a681bcd29b579",
+    "branches": [
+      "v41/kp-v41-vllm034 9f3df0b3c9285c5d06360e49501a681bcd29b579"
+    ],
+    "recent_commits": [
+      {
+        "sha": "9f3df0b3c9285c5d06360e49501a681bcd29b579",
+        "date": "2026-12-13T06:18:22+00:00",
+        "subject": "engram-nvme DEFER (opt-in, exact): prefill hash D2H async, host thread plans+reads per table, consuming layer issues H2D+kernel"
+      },
+      {
+        "sha": "4ec4efa60e4e028a56ca241fa499c9530337b223",
+        "date": "2026-12-13T06:13:08+00:00",
+        "subject": "dense32: per-shape probe log + skip list (FT100: widening wins on all real prefill shapes)"
+      },
+      {
+        "sha": "713d23703bb27955163a9ac230e62ae042e72f95",
+        "date": "2026-12-13T02:19:19+00:00",
+        "subject": "dense32: opt-in wo_a einsum widening (DSV4_KP_DENSE_FP32_EINSUM); FT96 +9-10% prefill, not exact"
+      },
+      {
+        "sha": "6101884780862dc37a6ad92e756c9450cff62da7",
+        "date": "2026-12-13T01:08:28+00:00",
+        "subject": "DENSE_FP32 opt-in: fp32-widened prefill GEMM (not bit-exact, default off); FT94 rocBLAS solution sweep verdict"
+      },
+      {
+        "sha": "13451fe7de45ef13dfdcb677d82cd25d3ec65ef9",
+        "date": "2026-12-12T06:55:18+00:00",
+        "subject": "Engram NVME_PAR concurrent row reads; moe_gemv_h5g (grid over active groups) + H5_GY switch with bitwise checks"
+      },
+      {
+        "sha": "e1d326f059c43b94bfbd20c75172e63eb98d76d7",
+        "date": "2026-12-12T04:00:37+00:00",
+        "subject": "DECSPLIT verdict: exact but -8% c1 (FT77); stays default off"
+      },
+      {
+        "sha": "4a91a507a5bafe83139765611272130e5da884ba",
+        "date": "2026-12-12T02:48:57+00:00",
+        "subject": "DECSPLIT: 128-aligned uneven slices (V4.1 I=2304), condition diag log"
+      },
+      {
+        "sha": "2b32b583db457f82f833d6143f2b27663d3aac24",
+        "date": "2026-12-12T00:30:21+00:00",
+        "subject": "DECSPLIT: exact decode cold-expert 4-way row split (env-gated, default off)"
+      },
+      {
+        "sha": "96fd16e37a0e9e50ad04e4591d5c535522c04a93",
+        "date": "2026-12-11T22:19:05+00:00",
+        "subject": "prod: rollout-frozen-mhc4-wsm2 (IDX_WS_MULT=2), vllm-rdna indexer workspace cap patch, FT70/71 chains + notes"
+      },
+      {
+        "sha": "bb1bcf773bf61e4ea90ead2db51c64eec6802eef",
+        "date": "2026-12-11T17:52:11+00:00",
+        "subject": "prod: rollout-frozen-mhc4-lmb128 (INDEXER_LOGITS_MB=128), FT63-FT69 chains, 4K vs 8K prefill/context notes"
+      },
+      {
+        "sha": "c3c15a6336f21eac65bdc9b79e9d8b1ede00267f",
+        "date": "2026-12-11T11:42:43+00:00",
+        "subject": "V4.1 radiance-batch exact decode levers: wide mHC kernel, fused 2-kernel all-reduce, no-zero MoE buffers"
+      },
+      {
+        "sha": "59d2bd39d3beaf89ce64328959f0445ba9453efa",
+        "date": "2026-12-11T03:00:14+00:00",
+        "subject": "Hooks: DSV4_KP_MODEL_PKG alias for a renamed next DeepSeek model package (off by default)"
+      },
+      {
+        "sha": "d6c6464635bad945c8fb2b32dd56527ee803032f",
+        "date": "2026-12-11T02:57:49+00:00",
+        "subject": "Lab state 2026-12-11: attention launch replay, batched exact Engram NVMe read (prod), decbal2 stats, async Engram err fix, early reads, route r3/r4, k25-k31 build records"
+      },
+      {
+        "sha": "9f05688f7a49410f9db54c3a49dfffdbb73e43f2",
+        "date": "2026-12-10T10:08:07+00:00",
+        "subject": "k29_hsout IQ kernel source recovered (sha256 0c45b141 matches build record)"
+      },
+      {
+        "sha": "da57853051b3dc0f2e6e4be94dbf77a865155ebe",
+        "date": "2026-12-09T21:13:44+00:00",
+        "subject": "kp_v41: exact prefix caching (2048-aligned hits) + trimcache after big prefill steps (env-gated; FT40 gate PASS)"
+      },
+      {
+        "sha": "44a5545587875deb573f69112c5d33a10a7728ca",
+        "date": "2026-12-09T16:23:52+00:00",
+        "subject": "Exact prefix caching prep: 2048-aligned prefix hits (kp_v41_prefix_align) + SWA checkpoint retention (kp_v41_swa_ckpt, CPU test); memprof profile-run recorder + report; all env-gated"
+      },
+      {
+        "sha": "95ec654e84a7eefe7d7551092dbc754a661374da",
+        "date": "2026-12-03T07:25:47+00:00",
+        "subject": "launcher: forward EPOOL_GB (IQ3 needs ~42.5 GiB/rank shared cold pool)"
+      },
+      {
+        "sha": "714fe87519766eb949f1238d027920fd34830910",
+        "date": "2026-12-03T04:31:10+00:00",
+        "subject": "decbal2: gred reduce on the current stream (no comm-stream events: DBV2c/d died at breakable-capture capture_begin 'event last recorded in a capturing stream'), capture-aware guards incl. breakable eager breaks, traceback logging; window_tune keeps arm serve log + shm precheck retry"
+      },
+      {
+        "sha": "f8828a6775776139eb333d3500579777abc675e5",
+        "date": "2026-12-02T13:48:14+00:00",
+        "subject": "Tonight's GPU gates: k24 type test (dequant vs gguf-py, gemv vs fp64, h5==h bitwise) + preboot driver for the async Engram arm"
+      },
+      {
+        "sha": "38c4432715a5d3fa6929c7b8d12892f5bbaca563",
+        "date": "2026-12-02T13:47:23+00:00",
+        "subject": "UD-IQ3 model dir: reuse bf16 router (unsloth F32 router is an exact upcast, 120/120 bit-equal); IQ3_S lane test fix (PASS)"
+      },
+      {
+        "sha": "6f82158e221ee36c83de8afe82b9a09e54290c1a",
+        "date": "2026-12-02T13:06:05+00:00",
+        "subject": "V4.1 UD-IQ3_XXS prep: make_udiq3_model.py (manifest+router from unsloth shards 1-6, dense/DSpark hard-linked), IQ_H5_EXT=1 enables IQ3_XXS/IQ3_S/Q3_K/MXFP4 on h5/h5b + decbal2 (needs k24)"
+      },
+      {
+        "sha": "a2670ebc561f4da9c79804f4bc4da3a49a25dfbe",
+        "date": "2026-12-02T12:58:14+00:00",
+        "subject": "kp_iq k24: MXFP4 / Q3_K / IQ3_S deq8 (ggml-exact values, lane = 8 contiguous values) + dispatch in all deq8 kernels; IQ3_XXS enabled on h5/h5b; MXFP4 lane mapping bitwise vs gguf-py on UD-IQ3_XXS blocks"
+      },
+      {
+        "sha": "c6aa99d5f54f2991c36e70b2f63309c5155ae503",
+        "date": "2026-12-02T12:13:54+00:00",
+        "subject": "V4.1 async NVMe Engram (ENGRAM_NVME_ASYNC=1): GPU signals hash-ready, host worker preads rows, GPU waits on a pinned flag before the consuming layer; no host sync, graph-capturable; k23 eng_signal/eng_wait; CPU handshake tests (40 cases byte-identical), GPU test driver"
+      },
+      {
+        "sha": "76f67b12197cc5ab592de19303dd94cb35641ea2",
+        "date": "2026-12-02T09:48:24+00:00",
+        "subject": "V4.1 decode expert balancing v2 (bit-exact): live LFU residency all-reduce, k22 decbal_plan/pack/merge, borrowed rows returned to the original owner via -0.0-filled ordered reduce; DECBAL2 opt-in; CPU+GPU kernel tests; window PRE_BOOT_SHM_CLEAN; launcher HSA_ENABLE_SDMA forwarding"
+      },
+      {
+        "sha": "61645c209e8cc9d6169317c01227fb26c5f049e7",
+        "date": "2026-12-02T05:42:47+00:00",
+        "subject": "V4.1 decode balancing v1 checkpoint (k21 moe_gemv_h5b, static planner - NOT qualified, superseded by v2) + xchg/dmaar first-call wait hardening"
+      },
+      {
+        "sha": "6b1806e573ba88bed751a3bddb9a4192186aca8a",
+        "date": "2026-11-28T18:34:59+00:00",
+        "subject": "V4.1 DSpark drafter fix: moe_align_block_size needs GLOBAL expert count with expert_map (EP ranks 1-3 dropped all draft routes); DRAFT_ALIGN_GLOBAL=1 -> acceptance 0.528->0.631, c1 +10%, c2 +8%. Plus drafter probe/introspection/dump/ft tooling."
+      },
+      {
+        "sha": "cc80baee741f197b5b2bed49dc16b5ec35d12189",
+        "date": "2026-11-27T23:33:47+00:00",
+        "subject": "V4.1: NVMe on-demand Engram reader (exact, frees ~110 GB RAM, -5% decode), xchg mismatch dump + create timeout, launcher ENGRAM_NVME"
+      },
+      {
+        "sha": "5eff23bb035e50646d85f02277ecab53c4389b7c",
+        "date": "2026-11-27T13:48:53+00:00",
+        "subject": "V4.1: LFU expert cache (adopted, c2 +11%), mhc m2 split variant (bitwise, slower, unused), FAST_COLD_INT8 opt-in fast mode (exact VRAM experts + int8 host experts)"
+      },
+      {
+        "sha": "5d21428cf1d41a5586cefab6ee2367fc4089949e",
+        "date": "2026-11-27T11:39:42+00:00",
+        "subject": "V4.1 prod candidate: PCHUNK knob (prefill workspace), needle drivers; HOT47/LRU18 MAXLEN 450560 validated"
+      },
+      {
+        "sha": "d1cb8cf52a3320223c4e896a8fcf73acf77c5a4b",
+        "date": "2026-11-27T03:05:50+00:00",
+        "subject": "k20 fused moe_combine (bitwise self-checked); idxfix kernel trim"
+      },
+      {
+        "sha": "cb0386f2fb90d50314df630b8780e47af3a2ccb2",
+        "date": "2026-11-26T21:40:35+00:00",
+        "subject": "Long context: page-chunked + trimmed decode indexer (IDXTRIM), kp_idx kernel trim; MAXLEN 400K boots; fused moe_act; host profiler; launcher knobs"
+      },
+      {
+        "sha": "b4f98b099bcc1997fab94f456507b05ffacb2d26",
+        "date": "2026-11-26T05:46:25+00:00",
+        "subject": "kp_gemv g5: opt-in deterministic split-K for skinny decode GEMVs (c1 21.1); new reference ref-S1-splitk"
+      },
+      {
+        "sha": "0eab5f2b7ece43e7ebda8de29dfb9a4747a70eda",
+        "date": "2026-11-26T02:16:45+00:00",
+        "subject": "kp_iq k18: register-blocked prefill expert kernel moe_gemv_hs3 (bitwise = hs), VRAM tier 16-route tiles; prefill 2K 504"
+      },
+      {
+        "sha": "f68d95483aedc9b93eaaa9390d3fd67df15f3481",
+        "date": "2026-11-26T00:28:01+00:00",
+        "subject": "kp_iq k15: LDS-table decode expert kernel moe_gemv_h5 (bitwise = moe_gemv_h, c1 +4%); hostprof sampler; DMA_AR_MIN knob"
+      },
+      {
+        "sha": "221cd63c53e0414b6b06a9416df93d48f9d90610",
+        "date": "2026-11-25T21:00:58+00:00",
+        "subject": "iqcache: pooled emap/touch buffers, one H2D/D2H per step, host timing"
+      },
+      {
+        "sha": "1a49217ab51f89e74efc21ad86cd94a62cfe4624",
+        "date": "2026-11-25T20:00:56+00:00",
+        "subject": "Dynamic prefill expert balancing (IQ_BAL) + exact route exchange (IQ_XCHG): pf 480/423, exact vs X1"
+      },
+      {
+        "sha": "488677b9fd748a7859681691902b059e8b98d02c",
+        "date": "2026-11-25T19:49:52+00:00",
+        "subject": "kp_v41: V4.1 IQ2_XS vLLM 0.34 hooks, HIP kernels and harness (lab snapshot 2026-11-25)"
+      }
+    ]
+  },
+  {
+    "source": "dfly2_lab",
+    "head": "a97c88319ce9771b69e77cf20d890c67c6d10b70",
+    "branches": [
+      "qwen/continuation-20261214 a97c88319ce9771b69e77cf20d890c67c6d10b70",
+      "v41/dfly2-probe c7b7469c58edf6b342a0d82e0e9cf297199eae5a",
+      "v41/kp-v41-vllm034 13451fe7de45ef13dfdcb677d82cd25d3ec65ef9"
+    ],
+    "recent_commits": [
+      {
+        "sha": "a97c88319ce9771b69e77cf20d890c67c6d10b70",
+        "date": "2026-12-14T14:17:09+00:00",
+        "subject": "dfly2: preserve prior-session lab artifacts on isolated continuation branch"
+      },
+      {
+        "sha": "c7b7469c58edf6b342a0d82e0e9cf297199eae5a",
+        "date": "2026-12-13T07:03:09+00:00",
+        "subject": "dfly2: Phase 2 acceptance probe results (DFly2 d3 ~= DSpark, d5 4.31 short / 3.09 long); CPU-only scorer guard"
+      },
+      {
+        "sha": "9aae1ffdb1d7140939246bc9429fb94f67e5c7f5",
+        "date": "2026-12-12T23:38:49+00:00",
+        "subject": "DFly2 (AngelSpec DS-V4.1-Flash-DFly2-B6) offline acceptance probe: CPU scorer, opt-in dump hook, lab launcher, window chain, Phase 1 report"
+      },
+      {
+        "sha": "13451fe7de45ef13dfdcb677d82cd25d3ec65ef9",
+        "date": "2026-12-12T06:55:18+00:00",
+        "subject": "Engram NVME_PAR concurrent row reads; moe_gemv_h5g (grid over active groups) + H5_GY switch with bitwise checks"
+      }
+    ]
+  },
+  {
+    "source": "angelspec",
+    "head": "9f11dd0450c44ec5a0a7c18eb35f8a8565fb52ee",
+    "branches": [
+      "main 9f11dd0450c44ec5a0a7c18eb35f8a8565fb52ee"
+    ],
+    "recent_commits": [
+      {
+        "sha": "9f11dd0450c44ec5a0a7c18eb35f8a8565fb52ee",
+        "date": "2026-11-27T23:46:58+08:00",
+        "subject": "docs: bring the documentation up to date with v0.2 (#21)"
+      }
+    ]
+  }
+]

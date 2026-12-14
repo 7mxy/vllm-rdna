@@ -1,0 +1,1802 @@
+{
+ "0.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 1000689056,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "0.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 2176650656,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "0.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 3356564896,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "1.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 4735195040,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "1.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 5911156640,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "1.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 7091070880,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "2.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 8371972512,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "2.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 9547934112,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "2.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 10727848352,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "3.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 12009207200,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "3.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 13185168800,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "3.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 14365083040,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "4.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 15635496864,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "4.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 16811458464,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "4.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 17991372704,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "5.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 19261786528,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "5.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 20437748128,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "5.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 21617662368,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "6.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 22888076192,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "6.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 24064037792,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "6.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 25243952032,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "7.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 26514365856,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "7.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 27690327456,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "7.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 28870241696,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "8.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 30151143328,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "8.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 31610220448,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "8.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 32790134688,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "9.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 34071493536,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "9.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 35389012896,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "9.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 36710484896,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "10.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00006.gguf",
+  "data_offset": 38122456480,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "10.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 16800,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "10.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 1179931040,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "11.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 2450344864,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "11.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 3767864224,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "11.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 4947778464,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "12.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 6218192288,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "12.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 7535711648,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "12.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 8857183648,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "13.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 10269155232,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "13.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 11445116832,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "13.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 12625031072,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "14.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 14014149024,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "14.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 15331668384,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "14.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 16511582624,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "15.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 17792941472,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "15.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 18968903072,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "15.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 20148817312,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "16.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 21419231136,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "16.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 22878308256,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "16.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 24058222496,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "17.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 25328636320,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "17.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 26646155680,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   2304,
+   1640
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "17.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 28109185440,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   2304,
+   1640
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "18.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 29662714784,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "18.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 30980234144,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "18.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 32160148384,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "19.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 33430562208,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "19.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 34606523808,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "19.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 35786438048,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "20.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 37062096800,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "20.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00006.gguf",
+  "data_offset": 38238058400,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "20.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 16064,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "21.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 1281374912,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "21.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 2740452032,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "21.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 3920366272,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "22.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 5190780096,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "22.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 6649857216,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "22.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 7829771456,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "23.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 9100185280,
+  "n_bytes": 1734082560,
+  "ggml_type": "IQ3_XXS",
+  "ggml_type_id": 18,
+  "shape": [
+   384,
+   5120,
+   882
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "23.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 10842377920,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "23.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 12163849920,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "24.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 13575821504,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "24.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 15034898624,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "24.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 16356370624,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "25.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 17779155648,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "25.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 19238232768,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   2304,
+   1640
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "25.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 20701262528,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   2304,
+   1640
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "26.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 22254791872,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "26.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 23572311232,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "26.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 24893783232,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "27.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 26305754816,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "27.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 27623274176,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "27.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 28944746176,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "28.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 30356717760,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "28.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 31674237120,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "28.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 32854151360,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "29.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 34135378624,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "29.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 35452897984,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "29.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 36632812224,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "30.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00006.gguf",
+  "data_offset": 37903226048,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "30.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 15264,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   2304,
+   1640
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "30.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 1463045024,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   2304,
+   1640
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "31.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 3016574368,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "31.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 4192535968,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "31.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 5514007968,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "32.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 6925979552,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "32.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 8385056672,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "32.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 9564970912,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "33.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 10846198176,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "33.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 12022159776,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "33.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 13202074016,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "34.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 14472487840,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   5120,
+   666
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "34.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 15790007200,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "34.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 16969921440,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "35.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 18240335264,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "35.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 19416296864,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "35.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 20596211104,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "36.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 21866624928,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "36.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 23042586528,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "36.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 24222500768,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "37.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 25503728032,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   5120,
+   594
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "37.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 26679689632,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "37.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 27859603872,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "38.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 29130017696,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "38.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 30589094816,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "38.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 31910566816,
+  "n_bytes": 1309409280,
+  "ggml_type": "IQ2_XS",
+  "ggml_type_id": 17,
+  "shape": [
+   384,
+   2304,
+   1480
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "39.w2": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 33322538400,
+  "n_bytes": 1450967040,
+  "ggml_type": "IQ2_S",
+  "ggml_type_id": 22,
+  "shape": [
+   384,
+   5120,
+   738
+  ],
+  "in_features": 2304,
+  "out_features": 5120,
+  "n_experts": 384
+ },
+ "39.w1": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 34781615520,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ },
+ "39.w3": {
+  "file": "/opt/deepseek-v41/model-storage/models/V41-IQ2XS-gguf-local/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00005-of-00006.gguf",
+  "data_offset": 35961529760,
+  "n_bytes": 1167851520,
+  "ggml_type": "IQ2_XXS",
+  "ggml_type_id": 16,
+  "shape": [
+   384,
+   2304,
+   1320
+  ],
+  "in_features": 5120,
+  "out_features": 2304,
+  "n_experts": 384
+ }
+}

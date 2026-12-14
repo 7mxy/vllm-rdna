@@ -1,0 +1,29 @@
+{
+  "prototype": 1,
+  "build_attempt": "0a",
+  "cpu_gate": "SPLITK-CPU-GATE-build0a.json",
+  "focused_numerical_corrections_used": 0,
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_hip": "7.16.26385",
+  "sdk": "/opt/deepseek-v41/venv/lib/python3.12/site-packages/_rocm_sdk_devel",
+  "compiler": "HIP version: 7.16.26385-0000000\nAMD clang version 24.0.0git (https://github.com/ROCm/llvm-project.git d6f6cb691863e9258034ab48c1dfce21689d5606)\nTarget: x86_64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /opt/deepseek-v41/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib/llvm/bin\nConfiguration file: /opt/deepseek-v41/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib/llvm/bin/clang++.cfg\n",
+  "source": "/opt/deepseek-v41/splitk/runtime/csrc/rocm/mxfp4_dot2_moe.cu",
+  "source_sha256": "f0abdffd49b1148c3273f9241f72752aee28baa3170502ef046462a4c491b4aa",
+  "flags": [
+    "-O3",
+    "-std=c++17",
+    "-DDSV4_SPLITK_STANDALONE=1",
+    "-save-temps"
+  ],
+  "common_flags": [
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-DUSE_ROCM=1",
+    "-DHIPBLAS_V2",
+    "-fPIC",
+    "-DCUDA_HAS_FP16=1",
+    "-D__HIP_NO_HALF_OPERATORS__=1",
+    "-D__HIP_NO_HALF_CONVERSIONS__=1",
+    "-DHIP_ENABLE_WARP_SYNC_BUILTINS=1"
+  ],
+  "scope": "CPU compilation with all GPU visibility disabled; no model load or installation"
+}

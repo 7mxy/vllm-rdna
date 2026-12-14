@@ -1,0 +1,31 @@
+[Unit]
+Description=DeepSeek V4 Flash C2 (preserved ROCm 10.1 configuration)
+StartLimitIntervalSec=1800
+StartLimitBurst=3
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/deepseek-v41/host/dsv4-ab/rocm10/src/vllm-rdna-v031-rocm101
+Environment=PORT=18320
+Environment=LOG=/opt/deepseek-v41/host/dsv4-ab/rocm10/phase-c2/logs/c2-persistent.log
+# User units cannot order themselves after system-manager device/mount units.
+# Wait briefly for local model storage and KFD, then fail safely and retry.
+ExecStartPre=/usr/bin/timeout 120 /bin/bash -c 'until test -r /dev/kfd && test -w /dev/kfd && test -r /opt/deepseek-v41/model-storage/models/DeepSeek-V4-Flash-0731-REAP-K160/config.json; do sleep 2; done'
+ExecStartPre=/bin/bash -c 'test "$$(uname -r)" = 6.8.0-147-generic && test -z "$$(ls -A /sys/class/kfd/kfd/proc)"'
+ExecStartPre=/usr/bin/python3 -c 'import pathlib,shutil; assert shutil.disk_usage("/opt/deepseek-v41/host/dsv4-ab/rocm10/phase-c2/logs").free >= 10*1024**3, "Less than 10 GiB log disk headroom"; assert all(pathlib.Path("/sys/bus/pci/devices/0000:"+b+"/current_link_speed").read_text().strip()=="16.0 GT/s PCIe" and pathlib.Path("/sys/bus/pci/devices/0000:"+b+"/current_link_width").read_text().strip()=="16" for b in ["03:00.0","83:00.0","86:00.0","c3:00.0"]), "V620 PCIe link degraded"'
+ExecStart=/usr/bin/flock --no-fork --nonblock /tmp/dsv4-v620-performance.lock /bin/bash /opt/deepseek-v41/host/dsv4-ab/rocm10/phase-c2/serve_c2.sh
+ExecStartPost=/bin/bash -c 'until /usr/bin/curl --fail --silent --max-time 5 http://127.0.0.1:18320/health >/dev/null; do sleep 5; done'
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=1800
+TimeoutStopSec=90
+KillMode=control-group
+SendSIGKILL=yes
+LimitFSIZE=536870912
+LimitCORE=0:infinity
+LimitNOFILE=1024:1048576
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

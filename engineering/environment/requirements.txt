@@ -1,0 +1,14 @@
+# Deployed direct package versions. Obtain the gfx1030 ROCm builds from
+# the matching AMD/TheRock wheel distribution, not generic CPU/CUDA wheels.
+torch==2.13.0+rocm10.1.0
+triton==3.8.0+git669b31ac.rocm10.1.0
+rocm==10.1.0
+rocm-sdk-core==10.1.0
+rocm-sdk-devel==10.1.0
+rocm-sdk-device-gfx1030==10.1.0
+rocm-sdk-libraries==10.1.0
+transformers==5.24.0
+safetensors==0.8.0
+numpy==2.3.5
+ninja==1.13.2
+cmake==4.4.4

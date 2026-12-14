@@ -1,0 +1,11 @@
+# Install only after rebuilding and qualifying on an isolated host.
+[Unit]
+Description=DeepSeek V4.1 Flash validated snapshot
+[Service]
+Type=simple
+EnvironmentFile=/opt/deepseek-v41/deployment.env
+ExecStart=/usr/bin/flock --no-fork --nonblock /tmp/dsv4-v620-performance.lock /bin/bash /opt/deepseek-v41/launchers/cand3_lowram_sc4k_prefix.sh
+Restart=on-failure
+TimeoutStartSec=3600
+[Install]
+WantedBy=default.target

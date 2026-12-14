@@ -1,0 +1,6 @@
+{
+  "attempt": "1",
+  "source_sha256": "77f805847aea6eeb972904c6f5fe66c6bf05f64290dd7e24baae8c4418016214",
+  "library": "/opt/deepseek-v41/model-storage/kp_a2a_build/a1/kp_a2a_a1.so",
+  "library_sha256": "9b291e07ca7389b9371e3abec51e2ad67eb9af26aeea52b4ed0e260dc046f091"
+}

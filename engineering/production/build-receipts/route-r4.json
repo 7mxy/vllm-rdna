@@ -1,0 +1,5 @@
+{
+  "library": "/opt/deepseek-v41/kernels/kp_v41/route/build/r4/kp_route_r4.so",
+  "sha256": "f8bc102116a799e574da312f96c661eee71a9626c522b1722fcaa08811a71674",
+  "src_sha256": "240b0d67eee4f9412f57024b4c4c47dad2fb7911a68acf8dae4068981cbaaab1"
+}

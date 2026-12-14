@@ -1,0 +1,25 @@
+{
+  "command": [
+    "/opt/deepseek-v41/venv/bin/python",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "test_splitk_cpu"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "test_all_workspace_writes_are_disjoint_including_rows_within_block (test_splitk_cpu.SplitKContract.test_all_workspace_writes_are_disjoint_including_rows_within_block) ... ok\ntest_declared_gpu_matrix_stays_inside_supported_abi_and_covers_projections (test_splitk_cpu.SplitKContract.test_declared_gpu_matrix_stays_inside_supported_abi_and_covers_projections) ... ok\ntest_deterministic_store_branch_has_no_output_atomic (test_splitk_cpu.SplitKContract.test_deterministic_store_branch_has_no_output_atomic) ... ok\ntest_exact_chunk_boundaries_include_128_tail (test_splitk_cpu.SplitKContract.test_exact_chunk_boundaries_include_128_tail) ... ok\ntest_negative_duplicate_or_out_of_capacity_metadata_is_rejected (test_splitk_cpu.SplitKContract.test_negative_duplicate_or_out_of_capacity_metadata_is_rejected) ... ok\ntest_nondivisible_sorted_capacity_has_safe_ignored_tail (test_splitk_cpu.SplitKContract.test_nondivisible_sorted_capacity_has_safe_ignored_tail) ... ok\ntest_ordered_rounding_is_not_replaced_by_tree_or_wide_accumulation (test_splitk_cpu.SplitKContract.test_ordered_rounding_is_not_replaced_by_tree_or_wide_accumulation) ... ok\ntest_original_helper_fallback_ast_is_unchanged (test_splitk_cpu.SplitKContract.test_original_helper_fallback_ast_is_unchanged) ... ok\ntest_original_kernel_compute_body_is_byte_unchanged (test_splitk_cpu.SplitKContract.test_original_kernel_compute_body_is_byte_unchanged) ... ok\ntest_reference_stays_selected_for_single_chunk_and_requires_correction_flag (test_splitk_cpu.SplitKContract.test_reference_stays_selected_for_single_chunk_and_requires_correction_flag) ... ok\ntest_routes_missing_ep_and_padded_rows_never_read_unwritten_workspace (test_splitk_cpu.SplitKContract.test_routes_missing_ep_and_padded_rows_never_read_unwritten_workspace) ... ok\ntest_signed_zero_cancellation_and_magnitude_reduction_match (test_splitk_cpu.SplitKContract.test_signed_zero_cancellation_and_magnitude_reduction_match) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.040s\n\nOK\n",
+  "passed": true,
+  "reviewed_source_sha256": {
+    "runtime/csrc/rocm/mxfp4_dot2_moe.cu": "f0abdffd49b1148c3273f9241f72752aee28baa3170502ef046462a4c491b4aa",
+    "runtime/vllm/model_executor/layers/fused_moe/experts/rdna2_mxfp4_moe.py": "bd2d0880bdc36c534e6644b2605a0730ea43a1c533877484db091b19ee494fbc",
+    "dsv4_splitk_loader.py": "703759ce1f0c83977e002c99b13164d40cad78ac1127cd092c5c0d9607de3a93",
+    "splitk_cpu_contract.py": "61869d99fb594fbcf554bbef70fa3543fbed7c49daf0800f74e07fe6dd8cb344",
+    "test_splitk_cpu.py": "253087aee75e915cd1d1afd8144070be1108921d0c44ba08ecb7842f293bced7",
+    "splitk_kernel_matrix.py": "ea8e1c2e430fb732af7687324fe1953281d13bb257703a8dce4a39e0ad3e24ac",
+    "build_splitk.py": "a7e66d91b54b913c1d1ed7c5899a5869d981a6182326d8f2cdb33fff1af7c1f0"
+  },
+  "review_sha256": "7176081863b3d22dc196eba62b4f62450c4832b9d51dccd42de1180f1f65e3ce",
+  "scope": "CPU-only interface, ordering and indexing tests; no HIP arithmetic equivalence claim"
+}

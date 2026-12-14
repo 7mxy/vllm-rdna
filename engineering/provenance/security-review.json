@@ -1,0 +1,27 @@
+{
+  "scanner": "gitleaks 8.30.1",
+  "scope": "new engineering publication source before staging",
+  "reviewed_heuristics": [
+    {
+      "path": "engineering/history/upstream-workflows/scripts/test_run_ci_command.py",
+      "line": 1340,
+      "rule": "generic-api-key",
+      "classification": "false positive: inherited public CI unit-test fixture",
+      "secret_included": false
+    },
+    {
+      "path": "engineering/history/RUNLOG.md",
+      "line": 1373,
+      "rule": "generic-api-key",
+      "classification": "false positive: narrative source-seal heading",
+      "secret_included": false
+    }
+  ],
+  "confirmed_secrets": 0,
+  "additional_review": [
+    "model/tensor/binary exclusion by source allowlist",
+    "personal source paths and private addresses sanitized",
+    "raw prompt/completion and tensor receipts omitted",
+    "upstream attribution and MIT/Apache notices retained"
+  ]
+}

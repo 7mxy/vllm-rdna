@@ -1,0 +1,21 @@
+{
+  "target": {
+    "repo": "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF",
+    "revision": null,
+    "quantisation": "IQ2_XS family GGUF; individual routed tensors include IQ2_XXS; Engram IQ4_NL",
+    "revision_limit": "Original remote target revision is not recorded in the local hybrid directory. Retain config and tensor-manifest hashes; do not substitute an unverified current remote revision."
+  },
+  "dense_and_dspark": {
+    "checkpoint": "DeepSeek-V4.1-Flash-1017-REAP192-assembled",
+    "repo": null,
+    "revision": null,
+    "note": "Hybrid keeps original dense/DSpark tensors and restores all 384 routed experts from GGUF; exact original distribution identity requires recovery."
+  },
+  "drafter": {
+    "repo": "AngelSlim/DS-V4.1-Flash-DFly2-B6",
+    "revision": "018ab15e33c6af2a458f3a2bca25872e9ceb7e5a",
+    "checksums": "drafter-sha256.txt",
+    "production": false
+  },
+  "weights_in_git": false
+}

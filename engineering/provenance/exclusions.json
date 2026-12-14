@@ -1,0 +1,10 @@
+{
+  "excluded_classes": [
+    "model weights and GGUF/Engram data",
+    "captured tensors and raw production prompts/completions",
+    "virtual environments, compiled binaries, core dumps, profiling traces",
+    "credentials, internal network addresses and personal host paths"
+  ],
+  "retained_locally": true,
+  "note": "File manifests describe selected source, not a mirror of every local data artifact."
+}

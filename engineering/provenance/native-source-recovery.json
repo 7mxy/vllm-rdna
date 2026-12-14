@@ -1,0 +1,66 @@
+[
+  {
+    "tag": "k32_h5g",
+    "source": "engineering/production/native/kp_v41/iq2port/kern_h5g/kp_iq.cu",
+    "recorded_source_sha256": "429646f12b333865df99ec09bc62f85ff38924564e8dbee3e978a03ea03733a6",
+    "published_source_sha256": "429646f12b333865df99ec09bc62f85ff38924564e8dbee3e978a03ea03733a6",
+    "exact_source_match": true,
+    "recorded_binary_sha256": "78efc676d340bedfe74c4f6ce51a6e72a08bfc1c967104ed8373f294ee9432bc"
+  },
+  {
+    "tag": "g5",
+    "source": "engineering/production/native/kp_v41/gemv/kp_gemv.cu",
+    "recorded_source_sha256": "8e60adc25ff43e92c1b007c6a0091b0d0ba3e7495527144da671f7b9387083e8",
+    "published_source_sha256": "8e60adc25ff43e92c1b007c6a0091b0d0ba3e7495527144da671f7b9387083e8",
+    "exact_source_match": true,
+    "recorded_binary_sha256": "92f30a95e119a241393cbbfd137ef2320a6858357cc2a6632c3cf8748b66580d"
+  },
+  {
+    "tag": "m5",
+    "source": "engineering/production/native/kp_v41/mhc/kp_mhc.cu.m5-backup",
+    "recorded_source_sha256": "a3380b48575a1566c595e4e2ffb1f085a48fef03629c08f9bdb6db4281dd7945",
+    "published_source_sha256": "a3380b48575a1566c595e4e2ffb1f085a48fef03629c08f9bdb6db4281dd7945",
+    "exact_source_match": true,
+    "recorded_binary_sha256": "73933e8f839d01585bf961e822f4374884a806037e593acc54b60fef7dba24c0"
+  },
+  {
+    "tag": "x1",
+    "source": "engineering/production/native/kp_v41/idxk/kp_idx.cu",
+    "recorded_source_sha256": "8b905f50f7082b9c4776d2112929603b3629450428e22d97b76f78cd73dda11d",
+    "published_source_sha256": "8b905f50f7082b9c4776d2112929603b3629450428e22d97b76f78cd73dda11d",
+    "exact_source_match": true,
+    "recorded_binary_sha256": "aa218b06ab92331eb873fb9600bdee4aef30d7758244f25abe2d109887152382"
+  },
+  {
+    "tag": "r4",
+    "source": "engineering/production/native/kp_v41/route/kp_route_r4.cu",
+    "recorded_source_sha256": "240b0d67eee4f9412f57024b4c4c47dad2fb7911a68acf8dae4068981cbaaab1",
+    "published_source_sha256": "240b0d67eee4f9412f57024b4c4c47dad2fb7911a68acf8dae4068981cbaaab1",
+    "exact_source_match": true,
+    "recorded_binary_sha256": "f8bc102116a799e574da312f96c661eee71a9626c522b1722fcaa08811a71674"
+  },
+  {
+    "tag": "ga2",
+    "source": "engineering/production/native/kp_gred/kp_gred.cu",
+    "recorded_source_sha256": "bd544e2b6216b4e6c74b9ca6886ac795b195c271e74dbdface415764f86db289",
+    "published_source_sha256": "bd544e2b6216b4e6c74b9ca6886ac795b195c271e74dbdface415764f86db289",
+    "exact_source_match": true,
+    "recorded_binary_sha256": "6630506d96cf7c28ebe8f4739d2943b041a475e8a6e3ed365f04e74d2504b648"
+  },
+  {
+    "tag": "gf3",
+    "source": "engineering/production/native/kp_gred/kp_gred_fused.cu",
+    "recorded_source_sha256": "f22d301b96d57b638cf230a63c6b1bc6886567b8f2dbc4e1646b570748b215c6",
+    "published_source_sha256": "f22d301b96d57b638cf230a63c6b1bc6886567b8f2dbc4e1646b570748b215c6",
+    "exact_source_match": true,
+    "recorded_binary_sha256": "733cca8eb194a52702119349f005ec64f4d6cf9240acae6ab193b6ba4d1dbd50"
+  },
+  {
+    "tag": "prototype0a",
+    "source": "engineering/production/splitk/runtime/csrc/rocm/mxfp4_dot2_moe.cu",
+    "recorded_source_sha256": "f0abdffd49b1148c3273f9241f72752aee28baa3170502ef046462a4c491b4aa",
+    "published_source_sha256": "f0abdffd49b1148c3273f9241f72752aee28baa3170502ef046462a4c491b4aa",
+    "exact_source_match": true,
+    "recorded_binary_sha256": "a0f754a5804d5f5e9c703e3c4fd0b39e03dbcfa643f4a47f5ad9d1ec3f500eb5"
+  }
+]
